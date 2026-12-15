@@ -1,0 +1,113 @@
+/* =========================================================
+   tokens.css — 見た目の値はすべてここだけに書く
+   色・文字・余白・角丸・線・影・大きさ・動き
+   ここを変えると、画面全体と地図のピンに反映されます。
+   ========================================================= */
+:root {
+  /* ---- 色 ---- */
+  --c-bg: #E9E6E0;            /* 地 */
+  --c-ink: #1B1B1B;           /* 文字・黒いボタン・ピンの縁 */
+  --c-ink-sub: #66625B;       /* 補助の文字 */
+  --c-surface: #FFFFFF;       /* カード・シート */
+  --c-on-ink: #FFFFFF;        /* 黒の上の文字 */
+  --c-line: rgba(27, 27, 27, 0.12);
+  --c-line-strong: rgba(27, 27, 27, 0.28);
+  --c-muted-surface: #F4F2EE; /* 薄い面（地図の読み込み中など） */
+  --c-open: #3E7350;          /* 営業中 */
+  --c-closed: #66625B;        /* 営業時間外 */
+  --c-user: #2F6FB5;          /* 現在地の点 */
+  --c-scrim: rgba(27, 27, 27, 0.04);
+
+  /* ジャンルの色（地図のピン）。filters.js の GENRES と対応 */
+  --c-genre-teishoku: #C4724D;  /* 定食 */
+  --c-genre-ramen: #D8A93F;     /* ラーメン */
+  --c-genre-cafe: #86A38A;      /* カフェ */
+  --c-genre-curry: #8C6BA8;     /* カレー */
+  --c-genre-chuka: #B5484A;     /* 中華 */
+  --c-genre-don: #5F86A8;       /* 丼 */
+  --c-genre-yoshoku: #4F7A6E;   /* 洋食 */
+  --c-genre-bakery: #D69AA0;    /* パン・スイーツ */
+  --c-genre-other: #9A958C;     /* その他・未登録のジャンル */
+
+  /* ---- 文字 ---- */
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.3125rem;
+  --fs-xxl: 1.625rem;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  --lh-tight: 1.35;
+  --lh-normal: 1.65;
+  --ls-wide: 0.04em;
+
+  /* ---- 余白 ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* ---- 角丸 ---- */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+
+  /* ---- 線 ---- */
+  --bw-thin: 1px;
+  --bw-pin: 1.5px;
+  --icon-stroke: 1.5;
+  --icon-stroke-active: 2.1;
+
+  /* ---- 影（控えめに） ---- */
+  --sh-card: 0 1px 2px rgba(27, 27, 27, 0.05);
+  --sh-float: 0 2px 10px rgba(27, 27, 27, 0.12);
+  --sh-sheet: 0 -4px 20px rgba(27, 27, 27, 0.10);
+
+  /* ---- 大きさ ---- */
+  --tap: 44px;                 /* 押せる大きさの最小 */
+  --icon-size: 22px;
+  --icon-size-sm: 16px;
+  --tabbar-h: 58px;
+  --appbar-h: 64px;
+  --side-w: 400px;             /* PC の左の一覧の幅 */
+  --content-max: 680px;
+  --pin-size: 18px;
+  --pin-campus-size: 30px;
+  --pin-user-size: 16px;
+  --sheet-peek: 252px;         /* シート「半分」の高さ（px で書く） */
+  --sheet-gap: 56px;           /* シート「全画面」のときの上のすき間 */
+  --sheet-max-w: 420px;        /* PC でのシートの幅 */
+  --grip-w: 40px;
+  --grip-h: 4px;
+  --mini-map-h: 220px;
+
+  /* ---- 動き ---- */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---- 重なり ---- */
+  --z-map-ui: 10;
+  --z-sheet: 20;
+  --z-tabbar: 30;
+  --z-toast: 40;
+}
+
+/* 動きを減らす設定のときは止める */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

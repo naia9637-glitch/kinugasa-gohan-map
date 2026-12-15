@@ -1,0 +1,37 @@
+/* map.css — マップ画面の並べ方 */
+.mapview { position: relative; overflow: hidden; background: var(--c-muted-surface); }
+
+.mapview__stage { position: absolute; inset: 0; }
+.gmap { width: 100%; height: 100%; }
+
+/* 絞り込みチップは地図の上に重ねる */
+.mapview__chips {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-map-ui);
+  padding-top: calc(var(--sp-2) + env(safe-area-inset-top));
+  pointer-events: none;
+}
+.mapview__chips .chips { pointer-events: auto; }
+.mapview__chips .chip { box-shadow: var(--sh-float); }
+
+.mapview__controls {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: var(--z-map-ui);
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.mapview--sheet-open .mapview__controls { transform: translateY(calc(-1 * var(--sheet-peek))); }
+
+.mapview__status { position: absolute; inset: 0; }
+.mapview__status:empty { display: none; }
+
+/* 地図が出ないとき：一覧として縦にスクロールさせる */
+.mapview--fallback { overflow-y: auto; }
+.mapview--fallback .mapview__chips { position: sticky; background: var(--c-bg); padding-bottom: var(--sp-1); }
+.mapview--fallback .mapview__status { position: static; }
+.mapview--fallback .mapview__stage,
+.mapview--fallback .mapview__controls { display: none; }

@@ -1,0 +1,2 @@
+/* saved.css — 保存した店の並べ方（一覧と同じ並べ方を使う） */
+.saved-screen__hint { color: var(--c-ink-sub); font-size: var(--fs-sm); }

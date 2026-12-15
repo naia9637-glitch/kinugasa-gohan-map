@@ -1,0 +1,24 @@
+/* button.css — ボタンは「黒い丸形」と「白い丸形」の2種類だけ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  border: var(--bw-thin) solid transparent;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.btn--dark { background: var(--c-ink); color: var(--c-on-ink); }
+.btn--light { background: var(--c-surface); color: var(--c-ink); border-color: var(--c-line-strong); }
+
+/* 丸いアイコンだけのボタン */
+.btn--icon { width: var(--tap); padding: 0; }
+.btn--float { box-shadow: var(--sh-float); border-color: var(--c-line); }
+.btn--block { width: 100%; }

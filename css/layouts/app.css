@@ -1,0 +1,47 @@
+/* app.css — 全体の枠（スマホ）。PC の並べ方は wide.css */
+.app {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "main" "tabbar";
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app__main {
+  grid-area: main;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+.tabbar { grid-area: tabbar; }
+
+.app__side,
+.app__map { grid-area: 1 / 1; min-height: 0; min-width: 0; }
+
+.app__side { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+
+/* スマホ：マップ画面のときは一覧側を隠し、それ以外では地図側を隠す */
+.app[data-route="map"] .app__side { display: none; }
+.app:not([data-route="map"]) .app__map { display: none; }
+
+/* 画面（一覧・保存・詳細）の共通の枠 */
+.screen {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-4) var(--sp-4) var(--sp-10);
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.screen__header { display: grid; gap: var(--sp-1); padding-top: var(--sp-2); }
+.screen__catch { color: var(--c-ink-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.screen__title { font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); }
+.screen__count { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.screen__chips { margin: 0 calc(-1 * var(--sp-4)); }

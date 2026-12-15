@@ -1,0 +1,60 @@
+/* card.css — お店のカード */
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  border: var(--bw-thin) solid var(--c-line);
+  box-shadow: var(--sh-card);
+  min-width: 0;
+}
+
+.card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+
+.card__title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+/* カード全体を押せるようにする（中のリンクは上に重ねる） */
+.card__link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.card__link:focus-visible { outline: none; }
+.card:focus-within { outline: 2px solid var(--c-ink); outline-offset: 2px; }
+
+.card__saved { color: var(--c-ink); }
+
+.card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--c-ink-sub);
+  font-size: var(--fs-sm);
+}
+.card__genre { color: var(--c-ink); font-weight: var(--fw-medium); }
+
+.card__pick { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.card__pick-label { color: var(--c-ink-sub); margin-right: var(--sp-1); }
+.card__price { font-weight: var(--fw-bold); margin-left: var(--sp-1); }
+
+.card__status { font-size: var(--fs-xs); color: var(--c-ink-sub); }
+.card__status--open { color: var(--c-open); font-weight: var(--fw-bold); }
+
+.card__maplink {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

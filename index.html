@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="立命館大学 衣笠キャンパスの上回生がすすめる、衣笠周辺のお店の地図。">
+  <title>衣笠ごはんマップ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+
+  <!-- 見た目の値 → 土台 → 部品 → 画面の並べ方 -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components/button.css">
+  <link rel="stylesheet" href="css/components/tabbar.css">
+  <link rel="stylesheet" href="css/components/appbar.css">
+  <link rel="stylesheet" href="css/components/chip.css">
+  <link rel="stylesheet" href="css/components/card.css">
+  <link rel="stylesheet" href="css/components/sheet.css">
+  <link rel="stylesheet" href="css/components/shop-detail.css">
+  <link rel="stylesheet" href="css/components/empty.css">
+  <link rel="stylesheet" href="css/components/fallback.css">
+  <link rel="stylesheet" href="css/components/loading.css">
+  <link rel="stylesheet" href="css/components/toast.css">
+  <link rel="stylesheet" href="css/components/pin.css">
+  <link rel="stylesheet" href="css/layouts/app.css">
+  <link rel="stylesheet" href="css/layouts/map.css">
+  <link rel="stylesheet" href="css/layouts/list.css">
+  <link rel="stylesheet" href="css/layouts/detail.css">
+  <link rel="stylesheet" href="css/layouts/saved.css">
+
+  <!-- ★ スマホ／PC の切り替え幅はこの1か所だけ（JS もここを読む） -->
+  <link rel="stylesheet" href="css/layouts/wide.css" media="(min-width: 900px)" id="bp-wide">
+
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="app" id="app" data-route="map">
+    <header class="appbar" id="appbar"></header>
+    <nav class="tabbar" id="tabbar"></nav>
+    <main class="app__main">
+      <section class="app__side" id="side"></section>
+      <section class="app__map mapview" id="mapview">
+        <div class="mapview__stage" id="map-stage"></div>
+        <div class="mapview__chips" id="map-chips"></div>
+        <div class="mapview__status" id="map-status"></div>
+        <div class="mapview__controls" id="map-controls"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="false"></div>
+      </section>
+    </main>
+  </div>
+  <noscript>このサイトを見るには JavaScript を有効にしてください。</noscript>
+</body>
+</html>

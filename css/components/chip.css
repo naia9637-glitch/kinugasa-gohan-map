@@ -1,0 +1,62 @@
+/* chip.css — 絞り込みのチップ（横スクロール）と、並べ替えの切り替え */
+.chips {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.chips::-webkit-scrollbar { display: none; }
+
+.chips__track {
+  display: flex;
+  gap: var(--sp-2);
+  width: max-content;
+  padding: var(--sp-1) var(--sp-4);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  border: var(--bw-thin) solid var(--c-line-strong);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.chip--on { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-on-ink); }
+.chip--clear { border-color: transparent; background: transparent; color: var(--c-ink-sub); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 選ぶタイプのチップ：見えない <select> を上に重ねる */
+.chip--select { padding-right: var(--sp-3); }
+.chip__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+.chip__select:focus-visible + .chip__label { text-decoration: underline; }
+.chip:focus-within { outline: 2px solid var(--c-ink); outline-offset: 2px; }
+
+/* 並べ替え（近い順／安い順） */
+.chip-group {
+  display: inline-flex;
+  padding: var(--sp-1);
+  gap: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  border: var(--bw-thin) solid var(--c-line);
+}
+.chip-group .chip { border-color: transparent; min-height: calc(var(--tap) - var(--sp-2)); }
+.chip-group .chip--on { border-color: var(--c-ink); }

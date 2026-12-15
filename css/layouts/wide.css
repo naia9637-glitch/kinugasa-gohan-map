@@ -1,0 +1,46 @@
+/* wide.css — PC（広い画面）の並べ方
+   このファイルは index.html の <link media="..."> で読み込まれる。
+   切り替え幅（900px）を変えるときは、index.html のその1か所だけ直す。 */
+
+.app {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "appbar tabbar" "main main";
+}
+
+.appbar { display: flex; grid-area: appbar; min-width: 0; background: var(--c-surface); border-bottom: var(--bw-thin) solid var(--c-line); }
+
+/* メニューは上に */
+.tabbar {
+  grid-area: tabbar;
+  border-top: 0;
+  border-bottom: var(--bw-thin) solid var(--c-line);
+  padding: 0 var(--sp-4);
+  padding-bottom: 0;
+}
+.tabbar__list { height: 100%; gap: var(--sp-1); }
+.tabbar__tab { flex-direction: row; gap: var(--sp-2); min-height: var(--appbar-h); padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+
+/* 左に一覧、右に地図 */
+.app__main { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+.app[data-route] .app__side { display: block; grid-area: 1 / 1; border-right: var(--bw-thin) solid var(--c-line); }
+.app[data-route] .app__map { display: block; grid-area: 1 / 2; }
+
+/* PC では絞り込みは左の一覧に出すので、地図の上には出さない */
+.mapview__chips { display: none; }
+/* 地図が出ないとき、店は左の一覧に出ているので右には案内だけ出す */
+.fallback__list { display: none; }
+.mapview--fallback { display: grid; align-content: start; }
+
+/* 詳細の小さな地図は、PC では右の大きな地図が代わりをする */
+.shop-detail__map { display: none; }
+
+/* シートは右下に浮かせる */
+.sheet {
+  left: var(--sp-4);
+  right: auto;
+  width: min(var(--sheet-max-w), calc(100% - var(--sp-8)));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.toast { bottom: var(--sp-6); }

@@ -1,0 +1,14 @@
+/* fallback.css */
+/* ---- fallback（地図が出ないときの代わり） ---- */
+.fallback { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-4); }
+.fallback__notice {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  border: var(--bw-thin) solid var(--c-line);
+}
+.fallback__title { font-weight: var(--fw-bold); }
+.fallback__text { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.fallback__notice .btn { justify-self: start; }

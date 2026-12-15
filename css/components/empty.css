@@ -1,0 +1,12 @@
+/* empty.css */
+/* ---- empty（空のとき・エラーのとき） ---- */
+.empty {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-5);
+  border-radius: var(--r-md);
+  border: var(--bw-thin) dashed var(--c-line-strong);
+  text-align: center;
+  color: var(--c-ink-sub);
+}
+.empty__title { color: var(--c-ink); font-weight: var(--fw-bold); }

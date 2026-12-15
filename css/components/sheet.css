@@ -1,0 +1,82 @@
+/* sheet.css — 地図のピンを押すと下から出るシート（半分／全画面） */
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sheet);
+  height: calc(100% - var(--sheet-gap));
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border: var(--bw-thin) solid var(--c-line);
+  border-bottom: 0;
+  box-shadow: var(--sh-sheet);
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow);
+  will-change: transform;
+}
+
+.sheet--half { transform: translateY(calc(100% - var(--sheet-peek))); }
+.sheet--full { transform: translateY(0); }
+.sheet--half, .sheet--full { visibility: visible; transition-delay: 0s; }
+.sheet--dragging { transition: none; }
+
+/* 引っぱる部分 */
+.sheet__grip {
+  flex: none;
+  padding: 0 var(--sp-4) var(--sp-2);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.sheet--dragging .sheet__grip { cursor: grabbing; }
+
+.sheet__handle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: var(--sp-6);
+}
+.sheet__handle::before {
+  content: "";
+  width: var(--grip-w);
+  height: var(--grip-h);
+  border-radius: var(--r-pill);
+  background: var(--c-line-strong);
+}
+
+.sheet__head { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.sheet__titles { flex: 1; min-width: 0; }
+.sheet__genre { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.sheet__title { font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); overflow-wrap: anywhere; }
+
+.sheet__body {
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+}
+
+.sheet__facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.sheet__fact { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.sheet__fact--open { color: var(--c-open); font-weight: var(--fw-bold); }
+
+.sheet__pick {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-muted-surface);
+}
+.sheet__pick-label { color: var(--c-ink-sub); font-size: var(--fs-xs); }
+.sheet__pick-row { display: flex; justify-content: space-between; gap: var(--sp-3); font-weight: var(--fw-medium); }
+.sheet__pick-price { font-weight: var(--fw-bold); white-space: nowrap; }
+
+.sheet__more { color: var(--c-ink-sub); font-size: var(--fs-sm); overflow-wrap: anywhere; }

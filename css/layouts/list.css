@@ -1,0 +1,2 @@
+/* list.css — お店一覧の並べ方 */
+.list-screen__tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }

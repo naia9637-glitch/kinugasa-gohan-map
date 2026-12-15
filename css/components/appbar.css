@@ -1,0 +1,5 @@
+/* appbar.css */
+/* ---- appbar（PC の上のバー。スマホでは出さない） ---- */
+.appbar { display: none; align-items: center; gap: var(--sp-4); padding: 0 var(--sp-6); min-height: var(--appbar-h); }
+.appbar__name { font-size: var(--fs-lg); font-weight: var(--fw-bold); white-space: nowrap; }
+.appbar__catch { color: var(--c-ink-sub); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

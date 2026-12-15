@@ -1,0 +1,51 @@
+/* pin.css */
+/* ---- pin（地図のピン。色は JS が tokens.css の値を読んで --pin-fill に入れる） ---- */
+.pin {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  cursor: pointer;
+  transform: translateY(50%); /* 丸の中心を地点に合わせる */
+}
+.pin__dot {
+  width: var(--pin-size);
+  height: var(--pin-size);
+  border-radius: 50%;
+  background: var(--pin-fill, var(--c-genre-other));
+  border: var(--bw-pin) solid var(--c-ink);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.pin--active .pin__dot { transform: scale(1.45); }
+
+/* キャンパスは店と違う形（黒い角丸の四角＋建物のアイコン＋名前） */
+.pin-campus { display: grid; justify-items: center; gap: var(--sp-1); transform: translateY(calc(50% - var(--pin-campus-size) / 2)); }
+.pin-campus__mark {
+  display: grid;
+  place-items: center;
+  width: var(--pin-campus-size);
+  height: var(--pin-campus-size);
+  border-radius: var(--r-sm);
+  background: var(--c-ink);
+  color: var(--c-on-ink);
+  border: var(--bw-pin) solid var(--c-surface);
+}
+.pin-campus__label {
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  border: var(--bw-thin) solid var(--c-line-strong);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+.pin-user {
+  width: var(--pin-user-size);
+  height: var(--pin-user-size);
+  border-radius: 50%;
+  background: var(--c-user);
+  border: 2px solid var(--c-surface);
+  box-shadow: var(--sh-float);
+  transform: translateY(50%);
+}
