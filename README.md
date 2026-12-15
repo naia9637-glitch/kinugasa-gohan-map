@@ -116,7 +116,7 @@ python -m http.server 8000
 6. できたキーの名前を押して、制限をかける：
    - **アプリケーションの制限**：「ウェブサイト」を選び、次の2〜3行を追加する。
      - `https://<GitHubのユーザー名>.github.io/<リポジトリ名>/*`（公開URL）
-     - `http://localhost/*` と `http://localhost:*/*`（手元で確かめる用）
+     - `http://localhost:8000/*`（手元で確かめる用。`python -m http.server 8000` などで 8000 番で開く）
    - **API の制限**：「キーを制限」を選び、**Maps JavaScript API だけ** にチェックを入れる。
    - 保存する（反映まで数分かかることがある）。
 7. キーを `config.json` の `mapsApiKey` に入れる。
@@ -140,45 +140,48 @@ python -m http.server 8000
    - 名前：`kinugasa-gohan`
    - 地図の種類：**JavaScript**、**ベクター**
 2. 「Google Maps Platform」→「マップのスタイル」（Map styles）→「スタイルを作成」。
-3. 地図の色を、サイトの地の色（#E9E6E0）になじむように、次の値にする。
-   新しいスタイルエディタで要素ごとに色を入れるか、「JSON をインポート」がある場合は下の JSON を貼る。
+3. 「JSON」タブを開き、下の JSON を貼って「カスタマイズ」→「保存」（名前：`kinugasa-gohan-quiet`）。
+   サイトの地の色（#E9E6E0）になじむように色を落とし、飲食店・お店・宿などの Google のアイコンを消して、このサイトのピンと混ざらないようにしています。
 
-| 対象 | 色・設定 |
+| 対象（id） | 色・設定 |
 |---|---|
-| 全体の彩度（saturation） | -80 |
-| 地面（landscape） | `#ECE9E3` |
-| 建物・敷地（landscape.man_made） | `#E3DFD8` |
-| 緑地・公園（poi.park） | `#DCDDD2` |
-| 水（water） | `#CED6D8` |
-| 道路（road） | `#FFFFFF`、縁 `#D9D4CC` |
-| 大きな道路（road.arterial / highway） | `#F7F5F1`、縁 `#CFC9BF` |
-| 鉄道（transit.line） | `#D2CDC4` |
-| 文字（labels.text.fill） | `#66625B` |
-| 文字のふち（labels.text.stroke） | `#F4F2EE` |
-| お店・施設のアイコン（poi） | 非表示（ほかの店のピンと混ざらないように） |
-| 地図の中の学校（poi.school） | 文字だけ表示 |
+| 地図の地（backgroundColor / natural.land） | `#ECE9E3` |
+| 市街地（infrastructure.urbanArea） | `#E7E3DC` |
+| 建物（infrastructure.building） | `#E1DDD5`、縁 `#D6D1C8` |
+| 公園（pointOfInterest.recreation.park） | `#DCDDD2` |
+| 水（natural.water） | `#CED6D8` |
+| 道路（infrastructure.roadNetwork.road） | `#FFFFFF`、縁 `#D9D4CC` |
+| 大きな道路（road.arterial / road.highway） | `#F7F5F1`、縁 `#CFC9BF` |
+| 線路（infrastructure.railwayTrack） | `#D2CDC4` |
+| 文字 | `#66625B`、ふち `#F4F2EE` |
+| 施設のアイコン（pointOfInterest） | 灰色 `#B9B4AB` |
+| 飲食・買い物・サービス・宿・娯楽のアイコン | 非表示 |
 
 ```json
-[
-  { "stylers": [{ "saturation": -80 }] },
-  { "featureType": "landscape", "elementType": "geometry", "stylers": [{ "color": "#ECE9E3" }] },
-  { "featureType": "landscape.man_made", "elementType": "geometry", "stylers": [{ "color": "#E3DFD8" }] },
-  { "featureType": "poi", "elementType": "labels.icon", "stylers": [{ "visibility": "off" }] },
-  { "featureType": "poi.business", "stylers": [{ "visibility": "off" }] },
-  { "featureType": "poi.park", "elementType": "geometry", "stylers": [{ "color": "#DCDDD2" }] },
-  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#CED6D8" }] },
-  { "featureType": "road", "elementType": "geometry.fill", "stylers": [{ "color": "#FFFFFF" }] },
-  { "featureType": "road", "elementType": "geometry.stroke", "stylers": [{ "color": "#D9D4CC" }] },
-  { "featureType": "road.arterial", "elementType": "geometry.fill", "stylers": [{ "color": "#F7F5F1" }] },
-  { "featureType": "road.highway", "elementType": "geometry.fill", "stylers": [{ "color": "#F7F5F1" }] },
-  { "featureType": "road.highway", "elementType": "geometry.stroke", "stylers": [{ "color": "#CFC9BF" }] },
-  { "featureType": "transit.line", "elementType": "geometry", "stylers": [{ "color": "#D2CDC4" }] },
-  { "elementType": "labels.text.fill", "stylers": [{ "color": "#66625B" }] },
-  { "elementType": "labels.text.stroke", "stylers": [{ "color": "#F4F2EE" }] }
-]
+{
+  "variant": "light",
+  "backgroundColor": "#ECE9E3",
+  "styles": [
+    { "id": "natural.land", "geometry": { "fillColor": "#ECE9E3" } },
+    { "id": "infrastructure.urbanArea", "geometry": { "fillColor": "#E7E3DC" } },
+    { "id": "infrastructure.building", "geometry": { "fillColor": "#E1DDD5", "strokeColor": "#D6D1C8" } },
+    { "id": "pointOfInterest.recreation.park", "geometry": { "fillColor": "#DCDDD2" } },
+    { "id": "natural.water", "geometry": { "fillColor": "#CED6D8" }, "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE" } },
+    { "id": "infrastructure.roadNetwork.road", "geometry": { "fillColor": "#FFFFFF", "strokeColor": "#D9D4CC" }, "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE" } },
+    { "id": "infrastructure.roadNetwork.road.arterial", "geometry": { "fillColor": "#F7F5F1", "strokeColor": "#CFC9BF" } },
+    { "id": "infrastructure.roadNetwork.road.highway", "geometry": { "fillColor": "#F7F5F1", "strokeColor": "#CFC9BF" } },
+    { "id": "infrastructure.railwayTrack", "geometry": { "fillColor": "#D2CDC4" } },
+    { "id": "pointOfInterest", "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE", "pinFillColor": "#B9B4AB", "pinGlyphColor": "#FFFFFF", "pinOutlineColor": "#B9B4AB" } },
+    { "id": "pointOfInterest.foodAndDrink", "label": { "visible": false } },
+    { "id": "pointOfInterest.retail", "label": { "visible": false } },
+    { "id": "pointOfInterest.service", "label": { "visible": false } },
+    { "id": "pointOfInterest.lodging", "label": { "visible": false } },
+    { "id": "pointOfInterest.entertainment", "label": { "visible": false } }
+  ]
+}
 ```
 
-4. スタイルを保存し、「マップ ID に関連付ける」で手順1の Map ID を選ぶ。
+4. 手順1の Map ID を開き、「地図のスタイル」の「ライトモード」の鉛筆 → `kinugasa-gohan-quiet` を選んで「完了」→「保存」。
 5. Map ID を `config.json` の `mapId` に入れる。反映まで数分かかることがある。
 
 ---
@@ -195,16 +198,29 @@ Maps JavaScript API の地図の読み込み（Dynamic Maps）は、**月1万回
 2. 「割り当てとシステム上限」（Quotas & System Limits）タブを開く。
 3. 「**Map loads per day**」（1日あたりの地図の読み込み）の行を選び、鉛筆のボタン（割り当てを編集）を押す。
 4. 新しい値に **300** を入れて保存する。
+5. 念のため、次の割り当ても下げておく（今の設定）。
+
+| 割り当て | 値 | 理由 |
+|---|---|---|
+| Map loads per day | 300 | 1か月で無料の範囲（1万回）に収まる |
+| Map loads per minute | 20 | 短い時間に何度も読み込まれても増えにくくする |
+| Map loads per minute per user | 10 | 1人が何度も読み込んでも増えにくくする |
+| 3D Map loads（per day / per minute / per minute per user） | 0 | このサイトは3D地図を使わない |
+| Maps Grounding Widget（per day / per minute / per minute per user） | 0 | 使わない |
+
+APIキーは **Maps JavaScript API だけ** に制限してあるので、ほかの有料API（場所の検索・経路など）はこのキーでは呼べません。
 
 上限に達した日は、その日のうちは地図が出なくなります。このサイトは、そのときもエラー画面のままにせず、お店一覧と「Googleマップで開く」リンクを出します。日本時間で夕方ごろ（太平洋時間の0時）に回数が戻ります。
 
 ### 4-2. 少額の予算アラートを作る
 
-1. コンソールの「お支払い」（Billing）→「予算とアラート」→「予算を作成」。
-2. 対象のプロジェクトにこのプロジェクトを選ぶ。
-3. 金額は **100円** など少額にする。
-4. しきい値は 50%・90%・100% のまま。通知のメールが班の代表者に届くようにする。
-5. 保存する。
+1. コンソールの「お支払い」（Billing）→「予算と上限」→「新規作成」。
+2. 種類は「アラートのみ」。範囲は「すべてのプロジェクト・すべてのサービス」。「コスト削減」のチェックは外す（割引前の金額で知らせるため）。
+3. 金額は **月100円**。
+4. しきい値は **1%（1円）・90%・100%（実値）と 100%（予測）**。1円でもかかった時点でメールが届く。
+5. 「メール通知アラートを課金管理者とユーザーに送信する」にチェックを入れたまま保存する。
+
+（今の設定：予算名 `kinugasa-gohan-map 予算アラート`。「利用額上限の適用」は対象サービスに Maps Platform が含まれず使えなかったので、使っていません。）
 
 > **大事：予算アラートは「メールで知らせる」だけで、使用を止めてはくれません。**
 > 使いすぎを実際に止める役は、4-1 の **割り当て（1日300回）の上限** です。必ず両方設定してください。
