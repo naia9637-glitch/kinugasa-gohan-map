@@ -27,11 +27,23 @@ python -m http.server 8000
 
 開いたあと、`http://localhost:8000/` のように開きます。
 
+- 手元では `config.json` がないので、地図の代わりに「お店一覧」と「Googleマップで開く」リンクが出ます。地図まで確かめたいときは、下の「手元で地図を確かめる」を見てください。
 - **`?sample=1`** を付けると、テスト用の架空の店（`test/shops.sample.json`）を読み込みます。
   例：`http://localhost:8000/?sample=1#list`
   付けないときは、本番の `shops.json` だけを読み込みます。
 - 画面の切り替えは URL の `#` で行います。
   `#map`（マップ）／`#list`（お店一覧）／`#saved`（保存した店）／`#shop=店のid`（詳細）
+
+### 手元で地図を確かめる（一時的に localhost を許可する）
+
+公開用のキーは、公開サイト（`https://naia9637-glitch.github.io/kinugasa-gohan-map/*`）でしか使えないように制限してあります。手元で地図を出したいときだけ、次のようにします。
+
+1. Google Cloud コンソール →「Google Maps Platform」→「鍵と認証情報」→ 公開用のキーを開く。
+2. 「ウェブサイトの制限」に `http://localhost:8000/*` を **一時的に** 追加して保存する（反映まで数分かかることがある）。
+3. `config.example.json` をコピーして `config.json` を作り、キーと Map ID を入れる。
+   `config.json` は `.gitignore` に入っているので、コミットされません。**絶対に `git add -f` しないでください。**
+4. `python -m http.server 8000` で開き、`http://localhost:8000/?sample=1#map` で確かめる。
+5. 確かめ終わったら、手順2で足した `http://localhost:8000/*` を **消して保存** する。手元の `config.json` も消しておく。
 
 ### `shops.json` の書き方
 
@@ -114,21 +126,14 @@ python -m http.server 8000
 4. 「API とサービス」→「ライブラリ」で **Maps JavaScript API** を検索して「有効にする」。
 5. 「Google Maps Platform」→「キーと認証情報」（または「API とサービス」→「認証情報」）→「認証情報を作成」→「API キー」。
 6. できたキーの名前を押して、制限をかける：
-   - **アプリケーションの制限**：「ウェブサイト」を選び、次の2〜3行を追加する。
+   - **アプリケーションの制限**：「ウェブサイト」を選び、公開URLだけを追加する。
      - `https://<GitHubのユーザー名>.github.io/<リポジトリ名>/*`（公開URL）
-     - `http://localhost:8000/*`（手元で確かめる用。`python -m http.server 8000` などで 8000 番で開く）
+     - 手元で確かめるときだけ、一時的に `http://localhost:8000/*` を足す（「1. 使い方」の「手元で地図を確かめる」）。ふだんは入れない。
    - **API の制限**：「キーを制限」を選び、**Maps JavaScript API だけ** にチェックを入れる。
    - 保存する（反映まで数分かかることがある）。
-7. キーを `config.json` の `mapsApiKey` に入れる。
+7. キーは **リポジトリに入れません**。GitHub の Secrets に登録します（「6. GitHub Pages で公開する」）。
 
-```json
-{
-  "mapsApiKey": "ここにキー",
-  "mapId": "ここに Map ID"
-}
-```
-
-このキーは公開サイトにそのまま載ります（地図のキーはそういうもの）。だからこそ、上の「ウェブサイトの制限」と「API の制限」を必ずかけてください。制限があれば、ほかのサイトでは使えません。
+公開のたびに GitHub Actions が Secrets から `config.json` を作って、公開サイトに載せます。地図のキーは、公開サイトを開いた人のブラウザからは見えます（地図のキーはそういうもの）。だからこそ、上の「ウェブサイトの制限」と「API の制限」を必ずかけてください。制限があれば、ほかのサイトでは使えません。
 
 ---
 
@@ -182,7 +187,7 @@ python -m http.server 8000
 ```
 
 4. 手順1の Map ID を開き、「地図のスタイル」の「ライトモード」の鉛筆 → `kinugasa-gohan-quiet` を選んで「完了」→「保存」。
-5. Map ID を `config.json` の `mapId` に入れる。反映まで数分かかることがある。
+5. Map ID を GitHub の Secrets の `MAPS_MAP_ID` に登録する（「6. GitHub Pages で公開する」）。反映まで数分かかることがある。
 
 ---
 
@@ -238,11 +243,26 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 
 ## 6. GitHub Pages で公開する
 
-1. GitHub でリポジトリを作り、このフォルダの中身をそのまま push する（`index.html` がいちばん上にある形）。
-2. リポジトリの「Settings」→「Pages」。
-3. 「Build and deployment」の Source を「Deploy from a branch」、Branch を `main`、フォルダを `/ (root)` にして保存。
-4. 1〜2分で `https://<ユーザー名>.github.io/<リポジトリ名>/` で見られるようになる。
+公開は GitHub Actions（`.github/workflows/deploy.yml`）が行います。`main` に push すると、次の順に動きます。
+
+1. Secrets の `MAPS_API_KEY` と `MAPS_MAP_ID` から `config.json` を作る（値はログに出しません）。
+2. `actions/upload-pages-artifact` でサイトをまとめ、`actions/deploy-pages` で公開する。
+
+はじめて設定するときの手順：
+
+1. リポジトリの「Settings」→「Secrets and variables」→「Actions」→「New repository secret」で、次の2つを登録する。
+   - `MAPS_API_KEY`：APIキー（手順2）
+   - `MAPS_MAP_ID`：Map ID（手順3）
+2. 「Settings」→「Pages」→「Build and deployment」の Source を **「GitHub Actions」** にする。
+   コマンドでするときは `gh api -X PUT repos/<ユーザー名>/<リポジトリ名>/pages -f build_type=workflow`。
+3. `main` に push する（または「Actions」タブ →「Deploy to GitHub Pages」→「Run workflow」）。
+4. 「Actions」タブで緑のチェックになれば、1〜2分で `https://<ユーザー名>.github.io/<リポジトリ名>/` に出る。
 5. この公開URLを、APIキーの「ウェブサイトの制限」に入れておく（手順2の6）。
+
+キーを替えたときは、Secrets の `MAPS_API_KEY` を更新して、もう一度公開（Run workflow）してください。
+
+- `config.json` は `.gitignore` に入っています。リポジトリには、値が空の `config.example.json` だけを置いています。
+- Secrets が空のときは、Actions が止まって公開しません（キーなしのサイトが出てしまうのを防ぐため）。
 
 `.nojekyll` は、GitHub Pages にファイルをそのまま出してもらうための空のファイルです。消さないでください。
 
@@ -327,7 +347,8 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 
 ```
 index.html
-config.json            mapsApiKey と mapId
+config.example.json    config.json のひな形（値は空）。config.json はリポジトリに入れない
+.github/workflows/deploy.yml  Secrets から config.json を作って GitHub Pages に公開する
 shops.json             本番の店データ（最初は []）
 test/shops.sample.json 動作確認用の架空の店（?sample=1 のときだけ読む）
 assets/icons.svg       アイコンのスプライト

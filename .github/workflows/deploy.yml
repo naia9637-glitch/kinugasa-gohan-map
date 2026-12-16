@@ -1,0 +1,51 @@
+# main に push したら、Secrets から config.json を作って GitHub Pages に公開する。
+# キーの値はリポジトリにもログにも出さない（環境変数で渡し、echo しない）。
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets から config.json を作る
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          MAPS_MAP_ID: ${{ secrets.MAPS_MAP_ID }}
+        run: |
+          if [ -z "$MAPS_API_KEY" ] || [ -z "$MAPS_MAP_ID" ]; then
+            echo "::error::Secrets の MAPS_API_KEY か MAPS_MAP_ID が空です"
+            exit 1
+          fi
+          node -e 'require("fs").writeFileSync("config.json", JSON.stringify({ mapsApiKey: process.env.MAPS_API_KEY, mapId: process.env.MAPS_MAP_ID }, null, 2) + "\n")'
+          echo "config.json を作りました（値は表示しません）"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
