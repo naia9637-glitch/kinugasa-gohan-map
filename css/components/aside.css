@@ -1,0 +1,11 @@
+/* aside.css — PC の右の列のカード（スマホでは出さない） */
+.app__aside { display: none; }
+.aside { display: grid; align-content: start; gap: var(--sp-3); padding: var(--sp-5) var(--sp-5) var(--sp-8); }
+.asidecard { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-card); background: var(--c-surface); }
+.asidecard__label { font-size: var(--fs-xs); font-weight: var(--fw-black); }
+.asidecard__title { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.asidecard__text { font-size: var(--fs-sm); color: var(--c-ink-sub); line-height: 1.6; }
+.asidecard--type .asidecard__title { font-size: var(--fs-xl); }
+.asidecard__row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; }
+.asidecard__row .asidecard__title { flex: 1; min-width: 0; }
+.aside__foot { padding: 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-ink-sub); line-height: 1.7; }

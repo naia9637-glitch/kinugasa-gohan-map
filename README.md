@@ -135,10 +135,10 @@ python -m http.server 8000
 |---|---|---|
 | `gb` | 肉（ガッツリ）× 関西・京都で出会う味（冒険） | トマト `--c-tomato` |
 | `gt` | 肉（ガッツリ）× 地元でも食べてきた味（定番） | サン `--c-sun` |
-| `ab` | 魚・豆（あっさり）× 関西・京都で出会う味（冒険） | ミント `--c-mint` |
-| `at` | 魚・豆（あっさり）× 地元でも食べてきた味（定番） | ピンク `--c-pink` |
+| `ab` | 魚・野菜（あっさり）× 関西・京都で出会う味（冒険） | ミント `--c-mint` |
+| `at` | 魚・野菜（あっさり）× 地元でも食べてきた味（定番） | ピンク `--c-pink` |
 
-- 1文字目は主役の素材（`g`＝肉、`a`＝魚・豆）、2文字目は味の出どころ（`b`＝関西・京都に来て出会う味、`t`＝地元でも食べてきた味）。
+- 1文字目は主役の素材（`g`＝肉、`a`＝魚・野菜）、2文字目は味の出どころ（`b`＝関西・京都に来て出会う味、`t`＝地元でも食べてきた味）。
 - **空の項目（`""`・書かない）は、詳細ページで行ごと出ません。** どの項目も無くても動きます。
 - 徒歩何分は、キャンパスからの直線距離 × 1.3 ÷ 分速80m で自動計算します。
 - キャンパスの位置は `js/campus.js` の `CAMPUS`（北緯35度02分02.9秒・東経135度43分28.7秒）です。
@@ -430,7 +430,7 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 | 1つの部品の見た目（ボタン、チップ、料理の面、シート、ピン…） | `css/components/部品名.css` |
 | 1つの部品・画面の HTML | `js/ui/部品名.js` のテンプレート関数 |
 | 画面の並べ方（スマホ） | `css/layouts/画面名.css` |
-| PC の並べ方 | `css/layouts/wide.css` |
+| PC の並べ方（X や Instagram の PC 版のように、左にメニュー・真ん中にスマホと同じ画面・右に地図かおすすめのカード） | `css/layouts/wide.css`（列の幅は先頭の `--nav-w`・`--feed-w`）、右のカードは `js/ui/aside.js` |
 | スマホ／PC の切り替え幅（900px） | `index.html` の `<link id="bp-wide" media="(min-width: 900px)">` の1か所だけ |
 | ボタン名・見出し・空のときの文・エラー文 | `js/strings.js` |
 | しぼりこみの条件・マップの上のチップ | `js/filters.js` の `FILTER_SECTIONS` と `QUICK_CHIPS` |
@@ -495,7 +495,7 @@ assets/icons.svg       アイコンのスプライト
 assets/dishes/         料理の絵を置く場所（picks[].image にパスを書く）
 css/tokens.css         見た目の値（CSS変数）だけ
 css/base.css           リセットと土台・色の面（tone--*）
-css/components/*.css   部品ごと（button, chip, dish, shop, tile, card, form, tabbar, sheet, pin, empty, fallback, dialog, toast, confetti）
+css/components/*.css   部品ごと（button, chip, dish, shop, tile, card, form, tabbar, sheet, pin, empty, fallback, dialog, toast, confetti, aside）
 css/layouts/*.css      画面ごと（app, map, today, detail, visit, saved, welcome, compare, me, month, post）と PC 用（wide）
 js/app.js              起動と画面の切り替え（ルーティング）、操作のつなぎ込み
 js/state.js            状態と、それを変える関数・localStorage（DOMを触らない）
@@ -513,5 +513,5 @@ js/actions.js          data-action を app.js の handlers につなぐ
 js/tabs.js             メニューバーのタブの配列
 js/filters.js          しぼりこみの条件とマップの上のチップ
 js/strings.js          画面に出る文言
-js/ui/*.js             部品・画面ごとの描画（dish, row, shop, today, mapview, sheet, filter, detail, visit, saved, welcome, compare, me, month, post, dialog, pin, pinedit, share-image, toast, confetti, empty, tabbar）
+js/ui/*.js             部品・画面ごとの描画（dish, row, shop, today, mapview, sheet, filter, detail, visit, saved, welcome, compare, me, month, post, dialog, pin, pinedit, share-image, toast, confetti, empty, tabbar, aside）
 ```

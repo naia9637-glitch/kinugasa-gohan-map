@@ -25,6 +25,7 @@
 .mapbar__input::-webkit-search-decoration, .mapbar__input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .mapbar__search:focus-within { outline: 3px solid var(--c-cobalt); }
 .mapbar__filter { position: relative; display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--c-ink); color: var(--c-bg); }
+.mapbar__filter .icon { width: 24px; height: 24px; stroke-width: 2; }
 .mapbar__badge { position: absolute; top: -4px; right: -4px; }
 
 .mapview__status { position: absolute; left: var(--gutter); right: var(--gutter); top: 150px; z-index: 2; display: grid; justify-items: center; pointer-events: none; }

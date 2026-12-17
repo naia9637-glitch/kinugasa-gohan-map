@@ -21,6 +21,7 @@ import * as MapApi from './map.js';
 import { bindActions } from './actions.js';
 import { esc, loadIconSprite, useInlineSprite } from './ui/dom.js';
 import { tabbarTemplate } from './ui/tabbar.js';
+import { asideTemplate } from './ui/aside.js';
 import { emptyTemplate } from './ui/empty.js';
 import { shopRows, shopRow } from './ui/row.js';
 import { todayTemplate } from './ui/today.js';
@@ -59,7 +60,7 @@ const els = {
   app: $('app'), tabbar: $('tabbar'), page: $('page'),
   mapview: $('mapview'), mapStage: $('map-stage'), mapBar: $('map-bar'), mapChips: $('map-chips'),
   mapStatus: $('map-status'), mapControls: $('map-controls'), sheet: $('sheet'), sheetBody: $('sheet-body'),
-  overlay: $('overlay'), dialog: $('dialog-layer'), pinedit: $('pinedit'),
+  overlay: $('overlay'), aside: $('aside'), dialog: $('dialog-layer'), pinedit: $('pinedit'),
 };
 
 // 画面の一覧。view：スマホで地図を出すか（map）ページを出すか（page）
@@ -437,7 +438,7 @@ function render(state, changed) {
   else delete els.mapview.dataset.maproute;
 
   const current = route.name === 'shop' || route.name === 'visit' ? lastTabName : route.name;
-  setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel }));
+  setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName, post: STR.tabs.post }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
   const showPage = screen.view === 'page' || (wide && screen.split);
@@ -448,6 +449,12 @@ function render(state, changed) {
     }
   }
 
+  // PC の右の列：地図を出さない画面では、おすすめのカード
+  if (wide && !screen.split) {
+    const type = typeOf(state, state.profile?.code);
+    const top = state.shops.length ? todayRanking(state)[0] : null;
+    setHtml(els.aside, asideTemplate({ type: ['me', 'type'].includes(route.name) ? null : type, hasType: !!type, top, showPost: route.name !== 'post' }));
+  }
   renderMapPane(state, screen, wide);
   renderOverlay(state);
   renderDialog(state);

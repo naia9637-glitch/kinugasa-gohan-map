@@ -18,6 +18,21 @@ export const STR = {
     map: 'マップ',
     saved: '保存',
     me: 'わたし',
+    post: '投稿する',
+  },
+
+  // PC の右の列
+  aside: {
+    label: 'おすすめ',
+    type: 'わたしのタイプ',
+    today: '今日のいちばん',
+    postTitle: '先輩へ',
+    postText: '衣笠のおすすめのお店と、推しのご飯を教えてください。',
+    postButton: 'お店とご飯を投稿する',
+    startTitle: 'はじめの5問',
+    startText: '答えると、あなたのタイプと今日のおすすめが出ます。',
+    footer: '衣笠ごはんマップ・Webデザイン基礎(A) 12班',
+    note: '記録はこの端末の中だけに保存しています。',
   },
 
   common: {
@@ -45,8 +60,8 @@ export const STR = {
   groups: {
     gb: '肉・冒険',
     gt: '肉・定番',
-    ab: '魚・豆・冒険',
-    at: '魚・豆・定番',
+    ab: '魚・野菜・冒険',
+    at: '魚・野菜・定番',
   },
 
   // ---------- はじめの5問 ----------
@@ -68,7 +83,7 @@ export const STR = {
       },
       main: {
         title: '主役にしたいのは？',
-        options: { G: '肉', A: '魚・豆' },
+        options: { G: '肉', A: '魚・野菜' },
       },
       origin: {
         title: '食べたいのは？',
@@ -283,7 +298,7 @@ export const STR = {
     progress: (i, n) => `${i}/${n}`,
     done: '好みに反映しました',
     axisWords: { G: 'ガッツリ', A: 'あっさり', B: '冒険', T: '定番', S: 'ひとり', W: 'わいわい', C: '節約', R: 'ごほうび' },
-    mainWord: { G: '肉', A: '魚・豆' },
+    mainWord: { G: '肉', A: '魚・野菜' },
     pick: (dish) => `${dish}を選ぶ`,
   },
 

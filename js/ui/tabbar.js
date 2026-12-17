@@ -1,4 +1,5 @@
-// ui/tabbar.js — メニューバー（tabs.js の配列から描く）
+// ui/tabbar.js — メニュー（tabs.js の配列から描く）
+// スマホ：下のメニューバー（タブだけ）。PC：左の列（ロゴ・タブ・「投稿する」）。どちらも同じ HTML を CSS で切り替える。
 import { esc, icon } from './dom.js';
 
 function tabTemplate(tab, current) {
@@ -8,6 +9,9 @@ function tabTemplate(tab, current) {
   </a>`;
 }
 
-export function tabbarTemplate({ tabs, current, label }) {
-  return `<div class="tabbar__inner" role="navigation" aria-label="${esc(label)}">${tabs.map((t) => tabTemplate(t, current)).join('')}</div>`;
+/** props: { tabs, current, label, brand, post } */
+export function tabbarTemplate({ tabs, current, label, brand, post }) {
+  return `<a class="tabbar__brand" href="#today" aria-label="${esc(brand)}"><span class="tabbar__logo" aria-hidden="true"></span><span class="tabbar__brandtext">${esc(brand)}</span></a>
+    <div class="tabbar__inner" role="navigation" aria-label="${esc(label)}">${tabs.map((t) => tabTemplate(t, current)).join('')}</div>
+    <a class="tabbar__post ${current === 'post' ? 'is-current' : ''}" href="#post" aria-label="${esc(post)}">${icon('send')}<span class="tabbar__posttext">${esc(post)}</span></a>`;
 }

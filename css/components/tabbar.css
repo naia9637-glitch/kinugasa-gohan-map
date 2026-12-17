@@ -28,3 +28,5 @@
   background: var(--c-tomato);
 }
 .tabbar__label { line-height: 1.3; }
+/* ロゴと「投稿する」は PC の左の列だけ（wide.css） */
+.tabbar__brand, .tabbar__post { display: none; }

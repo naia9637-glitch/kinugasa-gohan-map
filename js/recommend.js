@@ -6,7 +6,7 @@ import { openState, shopPrice } from './data.js';
 export const WEIGHTS = {
   moodAppetite: 40,   // 気分のチップ（がっつり／かるめ）に合う
   moodStyle: 40,      // 気分のチップ（麺／丼／定食／カフェ）に合う
-  typeMain: 10,       // タイプの1文字目（肉か魚・豆か）と店のグループが同じ
+  typeMain: 10,       // タイプの1文字目（肉か魚・野菜か）と店のグループが同じ
   typeOrigin: 8,      // タイプの2文字目（冒険か定番か）と店のグループが同じ
   overBudget: -20,    // 予算の上限を超える
   open: 12,           // 営業中
