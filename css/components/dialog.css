@@ -24,3 +24,5 @@
 .picklist__row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; text-align: left; font-weight: var(--fw-bold); }
 .picklist__name { flex: 1; }
 .picklist__dot { width: 22px; height: 22px; border-radius: 8px; flex: none; }
+
+.no-enter .dialog, .no-enter .dialog-backdrop { animation: none; }

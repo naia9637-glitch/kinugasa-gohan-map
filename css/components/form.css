@@ -38,7 +38,7 @@
 .switchrow__text { display: grid; }
 .switchrow__label { font-weight: var(--fw-bold); }
 .switchrow__note { font-size: var(--fs-xs); color: var(--c-ink-sub); }
-.switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: var(--r-pill); background: var(--c-surface-2); transition: background-color var(--dur-fast); }
+.switch { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast); position: relative; flex: none; width: 52px; height: 32px; border-radius: var(--r-pill); background: var(--c-surface-2); transition: background-color var(--dur-fast); }
 .switch__knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--c-surface); transition: transform var(--dur-fast) var(--ease-out); }
 .switch.is-on { background: var(--c-cobalt); }
 .switch.is-on .switch__knob { transform: translateX(20px); }

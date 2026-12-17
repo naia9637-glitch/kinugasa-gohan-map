@@ -613,7 +613,12 @@ function renderOverlay(state) {
   const html = `<div class="overlay__scrim" data-action="close-filter"></div>
     ${filterSheetTemplate({ sections: FILTER_SECTIONS, values: state.filterDraft, count })}`;
   const first = !els.overlay.__html;
+  // 開いたときだけ下から出す。条件を押して描き直すときは動かさず、スクロール位置も保つ
+  els.overlay.classList.toggle('no-enter', !first);
+  const scroll = els.overlay.querySelector('.fsheet__body')?.scrollTop || 0;
   setHtml(els.overlay, html);
+  const body = els.overlay.querySelector('.fsheet__body');
+  if (body && !first) body.scrollTop = scroll;
   if (first) els.overlay.querySelector('.fsheet__title')?.closest('.fsheet')?.querySelector('button')?.focus({ preventScroll: true });
 }
 
@@ -629,7 +634,10 @@ function renderDialog(state) {
   if (d.type === 'reset') html = resetDialog();
   const first = els.dialog.dataset.type !== d.type;
   els.dialog.dataset.type = d.type;
+  els.dialog.classList.toggle('no-enter', !first);
+  const scroll = els.dialog.querySelector('.dialog')?.scrollTop || 0;
   setHtml(els.dialog, html);
+  if (!first && els.dialog.querySelector('.dialog')) els.dialog.querySelector('.dialog').scrollTop = scroll;
   if (first) (els.dialog.querySelector('input') || els.dialog.querySelector('.dialog button'))?.focus({ preventScroll: true });
 }
 

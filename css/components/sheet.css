@@ -49,3 +49,6 @@
 
 @keyframes rise { from { transform: translateY(40%); opacity: 0.4; } to { transform: none; opacity: 1; } }
 @keyframes fade { from { opacity: 0; } }
+
+/* 条件を押して描き直すときは、下から出る動きをくり返さない */
+.no-enter .fsheet, .no-enter .overlay__scrim { animation: none; }

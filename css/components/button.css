@@ -14,8 +14,9 @@
   white-space: nowrap;
   transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast);
 }
-.btn:active:not(:disabled), .iconbtn:active, .chip:active, .tile:active, .fab:active,
-.segment__opt:active, .savebtn:active, .listtile:active, .vscard:active { transform: scale(var(--press-scale)); }
+.btn:active:not(:disabled), .iconbtn:active, .tile:active, .fab:active,
+.savebtn:active, .listtile:active, .vscard:active { transform: scale(var(--press-scale)); }
+.chip:active, .segment__opt:active, .switchrow:active .switch { transform: scale(var(--press-scale-small)); }
 
 .btn--block { display: flex; width: 100%; }
 .btn--sm { min-height: var(--btn-h-sm); padding: 0 var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
