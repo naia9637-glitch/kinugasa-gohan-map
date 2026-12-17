@@ -22,3 +22,6 @@ export function toElement(html) {
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 }
+
+/** 文字の配列を <br> でつなぐ（文言を2行に分けたいとき） */
+export const lines = (arr) => (Array.isArray(arr) ? arr : [arr]).map(esc).join('<br>');

@@ -1,0 +1,21 @@
+/* welcome.css — はじめの5問・タイプの結果 */
+.welcome { gap: var(--sp-6); min-height: 100%; align-content: start; }
+.welcome__q { font-size: var(--fs-xxl); outline: none; }
+.typeresult { padding: 0 0 var(--sp-10); gap: 0; }
+.typepanel {
+  display: grid;
+  gap: var(--sp-2);
+  min-height: 50vh;
+  padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--gutter) var(--sp-8);
+  border-radius: 0 0 var(--r-hero) var(--r-hero);
+  align-content: start;
+}
+.typepanel .topbar { margin-bottom: var(--sp-4); }
+.typepanel__label { font-weight: var(--fw-black); }
+.typepanel__name { font-size: var(--fs-type); font-weight: var(--fw-black); line-height: 1.12; letter-spacing: -0.02em; }
+.typepanel__axes { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.typepanel__catch { margin-top: var(--sp-4); font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: 1.45; }
+.typeresult__body { display: grid; gap: var(--sp-4); padding: var(--sp-6) var(--gutter) 0; }
+.typeresult__dish { font-size: var(--fs-lg); font-weight: var(--fw-black); }
+.typeresult__desc { color: var(--c-ink-sub); }
+.typeresult__body .stack { margin-top: var(--sp-3); }

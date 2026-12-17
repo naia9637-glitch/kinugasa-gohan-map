@@ -1,0 +1,22 @@
+/* post.css — お店とご飯を投稿する */
+.post { gap: var(--sp-4); }
+.post__form { display: grid; gap: var(--sp-5); }
+.post__out { display: grid; gap: var(--sp-3); }
+.post__out .card__title { margin-bottom: 0; }
+.post__json {
+  max-height: 280px;
+  overflow: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 16px;
+  background: var(--c-bg);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.post__loc { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.post__need { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.post__send { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.post__send .btn--light { background: var(--c-bg); }
+.post__send .btn--block { grid-column: 1 / -1; }

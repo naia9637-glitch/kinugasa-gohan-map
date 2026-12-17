@@ -1,24 +1,74 @@
-/* button.css — ボタンは「黒い丸形」と「白い丸形」の2種類だけ */
+/* button.css — ボタン。主ボタン（コバルト）は1画面に1つ。押すと0.97倍に縮む */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: var(--tap);
-  padding: 0 var(--sp-5);
+  min-height: var(--btn-h);
+  padding: 0 var(--sp-6);
   border-radius: var(--r-pill);
-  border: var(--bw-thin) solid transparent;
   font-size: var(--fs-md);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-black);
   line-height: var(--lh-tight);
+  text-align: center;
   white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast);
+}
+.btn:active:not(:disabled), .iconbtn:active, .chip:active, .tile:active, .fab:active,
+.segment__opt:active, .savebtn:active, .listtile:active, .vscard:active { transform: scale(var(--press-scale)); }
+
+.btn--block { display: flex; width: 100%; }
+.btn--sm { min-height: var(--btn-h-sm); padding: 0 var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+
+.btn--primary { background: var(--c-cobalt); color: var(--c-on-cobalt); }
+.btn--primary:active:not(:disabled) { background: var(--c-cobalt-press); }
+.btn--dark { background: var(--c-ink); color: var(--c-bg); }
+.btn--light { background: var(--c-surface); color: var(--c-ink); }
+.btn--soft { background: var(--c-bg); color: var(--c-ink); }
+.btn--danger { background: var(--c-tomato); color: var(--c-ink); }
+.btn--text { min-height: var(--tap); padding: 0 var(--sp-3); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
+.btn--link { min-height: var(--tap); padding: 0 var(--sp-2); font-weight: var(--fw-bold); color: var(--c-cobalt); }
+.btn:disabled { background: var(--c-surface-2); color: var(--c-ink-mute); cursor: not-allowed; }
+.btn--light .icon, .btn--soft .icon { color: var(--c-ink); }
+
+/* 丸いアイコンだけのボタン（44px） */
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border-radius: 50%;
+  color: var(--c-ink);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.iconbtn--white, .iconbtn--soft { background: var(--c-surface); }
+.iconbtn--sm .icon { width: var(--icon-size-sm); height: var(--icon-size-sm); }
+
+/* 地図の上の丸いボタン（現在地） */
+.fab {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--c-surface);
+  color: var(--c-cobalt);
+  box-shadow: var(--sh-float);
 }
 
-.btn--dark { background: var(--c-ink); color: var(--c-on-ink); }
-.btn--light { background: var(--c-surface); color: var(--c-ink); border-color: var(--c-line-strong); }
+/* 下に固定のボタンの段 */
+.actionbar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--sp-3);
+  margin: var(--sp-6) calc(var(--gutter) * -1) 0;
+  padding: var(--sp-3) var(--gutter) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+  z-index: 2;
+}
+.actionbar--single { grid-template-columns: 1fr; }
 
-/* 丸いアイコンだけのボタン */
-.btn--icon { width: var(--tap); padding: 0; }
-.btn--float { box-shadow: var(--sh-float); border-color: var(--c-line); }
-.btn--block { width: 100%; }
+.stack { display: grid; gap: var(--sp-3); }

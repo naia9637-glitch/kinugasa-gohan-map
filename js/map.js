@@ -3,12 +3,13 @@
 //
 // 使い方：
 //   await initMap({ apiKey, mapId, center, campusLabel, onPinClick, onMapClick, onFailure })
-//   setMarkers(shops, colorTokenOf)   店のピンを立てる（色は tokens.css の変数名）
+//   setMarkers(shops, pinOf)          店のピンを立てる。pinOf(shop) → { label, color（tokens.css の変数名）, closed }
 //   showOnly(ids)                     見せるピンを絞る
 //   attachTo(element)                 地図をその要素の中へ動かす（地図は1つを使い回す）
 //   focus({lat,lng}, zoom) / setActive(id) / showUserLocation()
 
-import { createShopPin, createCampusPin, createUserPin } from './ui/pin.js';
+import { createShopPin, createCampusPin, createUserPin, setCampusOffset } from './ui/pin.js';
+import { CAMPUS_PIN, CAMPUS_PIN_OFFSET, CAMPUS_LABEL_MIN_ZOOM } from './campus.js';
 
 let map = null;
 let mapEl = null;
@@ -19,6 +20,9 @@ let activeId = null;
 let failed = false;
 let onFailureCb = () => {};
 let pinClickCb = () => {};
+let campusMarker = null;
+let campusEl = null;
+let campusOffset = { ...CAMPUS_PIN_OFFSET };
 
 const LOAD_TIMEOUT_MS = 15000;
 
@@ -64,7 +68,7 @@ function watchForErrors(el) {
   obs.observe(el, { childList: true, subtree: true });
 }
 
-export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, wide = false, onPinClick, onMapClick, onFailure }) {
+export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, wide = false, pinEdit = false, onPinClick, onMapClick, onFailure, onCampusMove }) {
   onFailureCb = onFailure || onFailureCb;
   // キーが使えないとき（制限・無効・請求の問題など）に Google が呼ぶ関数
   window.gm_authFailure = () => fail('auth');
@@ -95,8 +99,25 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, w
   map.addListener('tilesloaded', () => clearTimeout(timer));
   map.addListener('click', () => onMapClick?.());
 
-  // キャンパスのピン（店とは違う形）
-  new AdvancedMarker({ map, position: center, title: campusLabel, content: createCampusPin(campusLabel), zIndex: 1000 });
+  // キャンパスのピン（店とは違う形）。
+  // collisionBehavior は REQUIRED（何も指定しないときと同じ）。地図の「立命館大学」の文字を消さないため、
+  // REQUIRED_AND_HIDES_OPTIONAL は使わない。
+  campusEl = createCampusPin({ label: campusLabel, offset: campusOffset });
+  campusMarker = new AdvancedMarker({
+    map,
+    position: CAMPUS_PIN,
+    title: campusLabel.join(''),
+    content: campusEl,
+    zIndex: 1000,
+    collisionBehavior: google.maps.CollisionBehavior?.REQUIRED ?? 'REQUIRED',
+    gmpDraggable: pinEdit,
+  });
+  const updateCampusSize = () => campusEl.classList.toggle('campus-pin--small', (map.getZoom() ?? zoom) < CAMPUS_LABEL_MIN_ZOOM);
+  map.addListener('zoom_changed', updateCampusSize);
+  updateCampusSize();
+  if (pinEdit) {
+    campusMarker.addListener('dragend', () => onCampusMove?.(campusPosition()));
+  }
 
   markers.clear();
   pinClickCb = onPinClick || pinClickCb;
@@ -105,14 +126,32 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, w
 
 export function isReady() { return !!map && !failed; }
 
-export function setMarkers(shops, colorTokenOf) {
+/** キャンパスのピンの今の位置（?pinedit=1 で動かしたあと） */
+export function campusPosition() {
+  const p = campusMarker?.position;
+  if (!p) return { ...CAMPUS_PIN };
+  return { lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng };
+}
+
+/** 今の札をずらす量 */
+export function campusOffsetDefault() { return { ...campusOffset }; }
+
+/** 札をずらす量を変える（?pinedit=1 の矢印） */
+export function setCampusPinOffset(offset) {
+  campusOffset = { ...offset };
+  if (campusEl) setCampusOffset(campusEl, campusOffset);
+}
+
+export function setMarkers(shops, pinOf) {
   if (!map) return;
   markers.forEach(({ marker }) => { marker.map = null; });
   markers.clear();
   shops.forEach((shop) => {
-    const el = createShopPin(shop.name);
-    // ピンの色は tokens.css の値を読んで使う
-    el.style.setProperty('--pin-fill', readToken(colorTokenOf(shop)));
+    const p = pinOf(shop);
+    const el = createShopPin({ shop, label: p.label, closed: p.closed });
+    // ピンの色は tokens.css の値を読んで使う（tokens.css を変えるとピンも変わる）
+    // 色は店ごとに変わる値なので、インラインの CSS 変数で入れる（例外）
+    if (p.color) el.style.setProperty('--pin-fill', readToken(p.color));
     const marker = new AdvancedMarker({ map, position: { lat: shop.lat, lng: shop.lng }, title: shop.name, content: el });
     marker.addListener('click', () => pinClickCb(shop.id));
     markers.set(shop.id, { marker, el });

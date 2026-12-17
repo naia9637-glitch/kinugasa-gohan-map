@@ -1,35 +1,30 @@
-/* tabbar.css — 下のメニューバー（PC では上。wide.css を参照） */
+/* tabbar.css — メニューバー。白い面、上にだけ1pxの区切り線 */
 .tabbar {
-  position: relative;
-  z-index: var(--z-tabbar);
   background: var(--c-surface);
-  border-top: var(--bw-thin) solid var(--c-line);
+  border-top: 1px solid var(--c-line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-
-.tabbar__list { display: flex; }
-.tabbar__item { flex: 1 1 0; min-width: 0; }
-
+.tabbar__inner { display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar-h); }
 .tabbar__tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-1);
-  min-height: var(--tabbar-h);
-  min-width: var(--tap);
-  padding: var(--sp-1) var(--sp-2);
-  color: var(--c-ink-sub);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: var(--tap);
+  color: var(--c-ink-mute);
   font-size: var(--fs-xs);
-  font-weight: var(--fw-regular);
-  letter-spacing: var(--ls-wide);
-  transition: color var(--dur-fast) var(--ease-out);
-}
-
-.tabbar__tab--active {
-  color: var(--c-ink);
   font-weight: var(--fw-bold);
 }
-.tabbar__tab--active .tabbar__icon { stroke-width: var(--icon-stroke-active); }
-
-.tabbar__label { white-space: nowrap; }
+.tabbar__tab.is-current { color: var(--c-ink); font-weight: var(--fw-black); }
+.tabbar__tab.is-current .icon { stroke-width: 2.4; }
+.tabbar__tab.is-current::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-tomato);
+}
+.tabbar__label { line-height: 1.3; }

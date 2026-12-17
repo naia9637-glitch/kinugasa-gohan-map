@@ -1,0 +1,36 @@
+/* me.css — わたし */
+.me { padding-top: 0; gap: var(--sp-4); }
+.mepanel {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0 calc(var(--gutter) * -1);
+  padding: calc(var(--sp-8) + env(safe-area-inset-top)) var(--gutter) var(--sp-6);
+  border-radius: 0 0 var(--r-hero) var(--r-hero);
+}
+.mepanel__text { display: grid; gap: var(--sp-2); justify-items: start; }
+.mepanel__label { font-size: var(--fs-sm); font-weight: var(--fw-black); }
+.mepanel__name { font-size: var(--fs-xxl); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+.stat { display: grid; gap: 2px; padding: var(--sp-4); border-radius: var(--r-tile); }
+.stat__num { font-size: var(--fs-xxl); font-weight: var(--fw-black); line-height: 1.1; }
+.stat__num small { margin-left: 2px; font-size: var(--fs-sm); }
+.stat__label { font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.balance { display: grid; gap: var(--sp-4); }
+.balance .card__title { margin-bottom: 0; }
+.balance__words { display: flex; justify-content: space-between; font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.balance__track { position: relative; height: 14px; margin-top: 6px; border-radius: var(--r-pill); background: var(--c-surface-2); }
+.balance__knob {
+  position: absolute;
+  top: 50%;
+  left: var(--pos, 50%);
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--c-ink);
+  box-shadow: 0 0 0 4px var(--c-surface);
+  transition: left var(--dur-sheet) var(--ease-spring);
+}
+.balance__fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pos, 50%); border-radius: var(--r-pill); transition: width var(--dur-sheet) var(--ease-spring); }

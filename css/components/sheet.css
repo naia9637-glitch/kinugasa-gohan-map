@@ -1,82 +1,51 @@
-/* sheet.css — 地図のピンを押すと下から出るシート（半分／全画面） */
+/* sheet.css — マップの下から出るシート（3段）と、しぼりこみのシート */
 .sheet {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: var(--z-sheet);
-  height: calc(100% - var(--sheet-gap));
+  top: var(--sheet-map-keep);
   display: flex;
   flex-direction: column;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   background: var(--c-surface);
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-  border: var(--bw-thin) solid var(--c-line);
-  border-bottom: 0;
-  box-shadow: var(--sh-sheet);
-  transform: translateY(100%);
-  visibility: hidden;
-  transition: transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow);
-  will-change: transform;
-}
-
-.sheet--half { transform: translateY(calc(100% - var(--sheet-peek))); }
-.sheet--full { transform: translateY(0); }
-.sheet--half, .sheet--full { visibility: visible; transition-delay: 0s; }
-.sheet--dragging { transition: none; }
-
-/* 引っぱる部分 */
-.sheet__grip {
-  flex: none;
-  padding: 0 var(--sp-4) var(--sp-2);
+  box-shadow: var(--sh-sheet); /* 地図の上に浮かぶシートの、ごく弱い影（例外） */
+  transform: translateY(var(--sheet-y, calc(100% - var(--sheet-peek))));
+  transition: transform var(--dur-sheet) var(--ease-spring);
   touch-action: none;
-  cursor: grab;
-  user-select: none;
+  z-index: 3;
 }
-.sheet--dragging .sheet__grip { cursor: grabbing; }
+.sheet.is-dragging { transition: none; }
+.sheet__grip { flex: none; display: grid; place-items: center; padding-top: 6px; cursor: grab; }
+.sheet__handle { display: grid; place-items: center; width: 88px; height: var(--tap); }
+.sheet__handle::before { content: ""; width: 40px; height: 5px; border-radius: var(--r-pill); background: var(--c-surface-2); }
+.sheet__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--gutter) var(--sp-6); touch-action: pan-y; overscroll-behavior: contain; }
+.sheet[data-state="peek"] .sheet__body { overflow: hidden; }
 
-.sheet__handle {
+.peek { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.peek__title { font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.peek__sub { font-size: var(--fs-sm); color: var(--c-ink-sub); font-weight: var(--fw-bold); }
+
+.sheetlist__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.sheetlist__title { font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+
+/* しぼりこみ（後ろを暗くして、下から重ねる） */
+.overlay { position: fixed; inset: 0; z-index: 40; display: grid; align-items: end; }
+.overlay__scrim { position: absolute; inset: 0; background: var(--c-scrim); animation: fade var(--dur-fast) ease-out; }
+.fsheet {
+  position: relative;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  min-height: var(--sp-6);
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--c-bg);
+  animation: rise var(--dur-sheet) var(--ease-spring);
 }
-.sheet__handle::before {
-  content: "";
-  width: var(--grip-w);
-  height: var(--grip-h);
-  border-radius: var(--r-pill);
-  background: var(--c-line-strong);
-}
+.fsheet__grip { width: 40px; height: 5px; margin: 8px auto 0; border-radius: var(--r-pill); background: var(--c-surface-2); }
+.fsheet__head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); }
+.fsheet__title { text-align: center; font-size: var(--fs-lg); font-weight: var(--fw-black); }
+.fsheet__body { flex: 1; overflow-y: auto; display: grid; gap: var(--sp-5); padding: var(--sp-2) var(--gutter) var(--sp-6); }
+.fsheet__foot { padding: var(--sp-3) var(--gutter) calc(var(--sp-3) + env(safe-area-inset-bottom)); background: var(--c-bg); }
 
-.sheet__head { display: flex; align-items: flex-start; gap: var(--sp-3); }
-.sheet__titles { flex: 1; min-width: 0; }
-.sheet__genre { color: var(--c-ink-sub); font-size: var(--fs-sm); }
-.sheet__title { font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); overflow-wrap: anywhere; }
-
-.sheet__body {
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
-  display: grid;
-  align-content: start;
-  gap: var(--sp-3);
-}
-
-.sheet__facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--c-ink-sub); font-size: var(--fs-sm); }
-.sheet__fact { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.sheet__fact--open { color: var(--c-open); font-weight: var(--fw-bold); }
-
-.sheet__pick {
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
-  background: var(--c-muted-surface);
-}
-.sheet__pick-label { color: var(--c-ink-sub); font-size: var(--fs-xs); }
-.sheet__pick-row { display: flex; justify-content: space-between; gap: var(--sp-3); font-weight: var(--fw-medium); }
-.sheet__pick-price { font-weight: var(--fw-bold); white-space: nowrap; }
-
-.sheet__more { color: var(--c-ink-sub); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+@keyframes rise { from { transform: translateY(40%); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } }

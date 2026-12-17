@@ -9,21 +9,25 @@ body {
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: var(--fs-md);
-  font-weight: var(--fw-regular);
+  font-weight: var(--fw-medium);
   line-height: var(--lh-normal);
   overflow: hidden; /* スクロールは各画面の中で行う */
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset, pre { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
 ul, ol { list-style: none; }
 a { color: inherit; text-decoration: none; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 img, svg { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
+small { font-size: var(--fs-xs); }
 
-:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--c-cobalt); outline-offset: 2px; }
 
 /* アイコン（assets/icons.svg を <use> で呼ぶ）。線の太さはここで決める */
 .icon {
@@ -36,8 +40,16 @@ img, svg { display: block; max-width: 100%; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.icon--sm { width: var(--icon-size-sm); height: var(--icon-size-sm); }
+.icon--sm { width: var(--icon-size-sm); height: var(--icon-size-sm); stroke-width: 2.4; }
 .icon--filled { fill: currentColor; }
+
+/* 4つの色の面（味のグループ・タイプ）。色の上の文字はいつも墨色 */
+.tone--tomato { background: var(--c-tomato); color: var(--c-ink); }
+.tone--sun { background: var(--c-sun); color: var(--c-ink); }
+.tone--mint { background: var(--c-mint); color: var(--c-ink); }
+.tone--pink { background: var(--c-pink); color: var(--c-ink); }
+.tone--white { background: var(--c-surface); color: var(--c-ink); }
+.tone--none { background: var(--c-surface-2); color: var(--c-ink); }
 
 /* 画面には出さず、読み上げだけする文字 */
 .sr-only {
@@ -52,9 +64,11 @@ img, svg { display: block; max-width: 100%; }
   border: 0;
 }
 
+/* 動きを減らす設定の人には、動きを止める */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0ms !important;
     scroll-behavior: auto !important;
   }

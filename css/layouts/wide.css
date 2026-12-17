@@ -1,46 +1,51 @@
-/* wide.css — PC（広い画面）の並べ方
-   このファイルは index.html の <link media="..."> で読み込まれる。
-   切り替え幅（900px）を変えるときは、index.html のその1か所だけ直す。 */
+/* =========================================================
+   wide.css — PC（幅900px以上）のときだけ読み込む
+   切り替えの幅は index.html の <link media> の1か所だけ。
 
+   data-split="1" の画面（マップ・今日・保存・詳細）は
+   左に一覧（#page）、右に地図を並べる。
+   それ以外の画面は、真ん中にページを出す。
+   ========================================================= */
 .app {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "appbar tabbar" "main main";
+  grid-template-columns: var(--rail-w) 1fr;
+  grid-template-rows: 1fr;
+  grid-template-areas: "tabbar main";
 }
+.app[data-chrome="bare"] .tabbar { display: block; }
 
-.appbar { display: flex; grid-area: appbar; min-width: 0; background: var(--c-surface); border-bottom: var(--bw-thin) solid var(--c-line); }
-
-/* メニューは上に */
-.tabbar {
-  grid-area: tabbar;
-  border-top: 0;
-  border-bottom: var(--bw-thin) solid var(--c-line);
-  padding: 0 var(--sp-4);
-  padding-bottom: 0;
-}
-.tabbar__list { height: 100%; gap: var(--sp-1); }
-.tabbar__tab { flex-direction: row; gap: var(--sp-2); min-height: var(--appbar-h); padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+/* メニューバー → 左の縦の列 */
+.tabbar { border-top: 0; padding: var(--sp-5) 0 0; }
+.tabbar__inner { grid-template-columns: 1fr; grid-auto-rows: 76px; height: auto; }
+.tabbar__tab { font-size: var(--fs-sm); }
+.tabbar__tab.is-current::after { bottom: 8px; }
 
 /* 左に一覧、右に地図 */
-.app__main { grid-template-columns: var(--side-w) minmax(0, 1fr); }
-.app[data-route] .app__side { display: block; grid-area: 1 / 1; border-right: var(--bw-thin) solid var(--c-line); }
-.app[data-route] .app__map { display: block; grid-area: 1 / 2; }
+.app[data-split="1"] .app__page { display: block; right: auto; width: var(--side-w); background: var(--c-bg); }
+.app[data-split="1"] .app__map { visibility: visible; pointer-events: auto; left: var(--side-w); }
+.app:not([data-split="1"]) .app__map { visibility: hidden; pointer-events: none; }
+.app:not([data-split="1"]) .app__page { display: block; }
+.app:not([data-split="1"]) .page { max-width: var(--page-max); margin: 0 auto; }
 
-/* PC では絞り込みは左の一覧に出すので、地図の上には出さない */
-.mapview__chips { display: none; }
-/* 地図が出ないとき、店は左の一覧に出ているので右には案内だけ出す */
-.fallback__list { display: none; }
-.mapview--fallback { display: grid; align-content: start; }
+/* PC ではシートを使わず、左の一覧に出す */
+.sheet { display: none; }
+.mapview__controls { bottom: var(--sp-6); }
+.mapbar { max-width: 520px; }
+.mapview__status { top: 140px; }
+.side-head { display: grid; gap: var(--sp-3); }
 
-/* 詳細の小さな地図は、PC では右の大きな地図が代わりをする */
-.shop-detail__map { display: none; }
+/* 詳細：左の列の中では、上の面を小さめに */
+.app[data-split="1"] .hero { min-height: 260px; }
 
-/* シートは右下に浮かせる */
-.sheet {
-  left: var(--sp-4);
-  right: auto;
-  width: min(var(--sheet-max-w), calc(100% - var(--sp-8)));
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-}
-
+/* しぼりこみ・ダイアログは真ん中に */
+.overlay, .dialog-layer { align-items: center; justify-items: center; }
+.fsheet { width: 520px; border-radius: var(--r-sheet); max-height: calc(100dvh - 80px); }
+.dialog { border-radius: var(--r-sheet); padding-bottom: var(--sp-5); }
 .toast { bottom: var(--sp-6); }
+.pinedit { left: calc(var(--rail-w) + var(--sp-3)); bottom: var(--sp-4); }
+
+.today__minis { grid-template-columns: 1fr 1fr; }
+.typepanel { min-height: 0; border-radius: 0 0 var(--r-hero) var(--r-hero); }
+
+/* 左の一覧は白い面（タグや並び順のボタンが生成りで見えるように） */
+.app[data-split="1"][data-view="map"] .app__page { background: var(--c-surface); }
+.page--list { padding-top: var(--sp-5); }

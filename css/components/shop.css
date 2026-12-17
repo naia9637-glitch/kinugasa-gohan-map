@@ -1,0 +1,34 @@
+/* shop.css — お店の一覧の1行・保存のしおり */
+.rows { display: grid; }
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--c-line); /* 一覧の区切り線（例外） */
+}
+.row__link { display: flex; flex: 1; align-items: center; gap: var(--sp-4); min-width: 0; padding: var(--sp-3) 0; }
+.row__text { display: grid; gap: 2px; min-width: 0; }
+.row__name { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.row__pick { font-size: var(--fs-md); font-weight: var(--fw-bold); }
+.row__pick, .row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .tags { margin-top: 4px; }
+.row--closed .row__link { opacity: 0.55; }
+
+.savebtn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border-radius: 50%;
+  color: var(--c-ink);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.savebtn.is-bounce .icon { animation: bounce 420ms var(--ease-spring); }
+@keyframes bounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35) translateY(-3px); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}

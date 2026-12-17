@@ -1,13 +1,19 @@
-// data.js — お店データの読み込みと計算（徒歩分・営業中・絞り込み・並べ替え）
+// data.js — データの読み込みと計算（徒歩分・営業中・検索・並べ替え）
 // 画面（DOM）は触らない。
 
-// 立命館大学 衣笠キャンパス（北緯35度02分02.9秒・東経135度43分28.7秒）
-export const CAMPUS = { lat: 35.034139, lng: 135.724639 };
+import { CAMPUS } from './campus.js';
+import { normalizeGroup } from './groups.js';
+
+export { CAMPUS };
 
 const WALK_FACTOR = 1.3;   // 直線距離を道のりにするための倍率
 const WALK_M_PER_MIN = 80; // 歩く速さ（分速80m）
 
-/** config.json を読む。失敗したらキーなしとして扱う */
+const APPETITES = ['がっつり', 'ふつう', 'かるめ'];
+const STAPLES = ['ご飯', '麺', 'パン', 'その他'];
+const STYLES = ['定食', '丼', '麺', 'カフェ', 'その他'];
+
+/** config.json を読む。無い・読めないときはキーなしとして扱う */
 export async function loadConfig(url = 'config.json') {
   try {
     const res = await fetch(url, { cache: 'no-cache' });
@@ -33,21 +39,64 @@ export async function loadShops({ sample = false } = {}) {
     .map(normalizeShop);
 }
 
+/** data/types.json（16タイプ）と data/meanings.json（4つの軸の意味）を読む。失敗したら空 */
+export async function loadTypes() {
+  try {
+    const [types, meanings] = await Promise.all(
+      ['data/types.json', 'data/meanings.json'].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })),
+    );
+    return { types: Array.isArray(types) ? types : [], meanings: Array.isArray(meanings) ? meanings : [] };
+  } catch (err) {
+    console.warn(err);
+    return { types: [], meanings: [] };
+  }
+}
+
+const num = (v) => (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
+const oneOf = (v, list) => (list.includes(String(v ?? '').trim()) ? String(v).trim() : '');
+
+/** ジャンルから種類（style）をおおまかに決める（style が書かれていないとき用） */
+function styleFromGenre(genre) {
+  const g = String(genre || '');
+  if (/ラーメン|うどん|そば|麺|パスタ/.test(g)) return '麺';
+  if (/丼/.test(g)) return '丼';
+  if (/定食|食堂/.test(g)) return '定食';
+  if (/カフェ|喫茶|パン|スイーツ/.test(g)) return 'カフェ';
+  return g ? 'その他' : '';
+}
+
 function normalizeShop(s) {
   const lat = Number(s.lat);
   const lng = Number(s.lng);
   const meters = distanceMeters(CAMPUS, { lat, lng });
+  // 前のデータでは group が「大人数OK（true/false）」だった。いまは party に入れる。
+  const party = typeof s.party === 'boolean' ? s.party : (typeof s.group === 'boolean' ? s.group : null);
+  const style = oneOf(s.style, STYLES) || styleFromGenre(s.genre);
   return {
     ...s,
     id: String(s.id),
     lat,
     lng,
-    budget: Number.isFinite(Number(s.budget)) && s.budget !== '' && s.budget !== null ? Number(s.budget) : null,
-    picks: Array.isArray(s.picks) ? s.picks.filter((p) => p && p.item).slice(0, 2) : [],
-    types: Array.isArray(s.types) ? s.types : [],
+    group: normalizeGroup(s.group),
+    party,
+    solo: typeof s.solo === 'boolean' ? s.solo : null,
+    appetite: oneOf(s.appetite, APPETITES),
+    staple: oneOf(s.staple, STAPLES),
+    style,
+    cafe: s.cafe === true || style === 'カフェ',
+    budget: num(s.budget),
+    picks: (Array.isArray(s.picks) ? s.picks : [])
+      .filter((p) => p && String(p.item || '').trim())
+      .slice(0, 2)
+      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim() })),
     distance: meters,
     walkMin: walkMinutes(meters),
   };
+}
+
+/** ピンや一覧に出す値段：推しの1品目の値段、無ければ予算 */
+export function shopPrice(shop) {
+  return shop.picks[0]?.price ?? shop.budget ?? null;
 }
 
 /** 2点間の直線距離（m） */
@@ -65,18 +114,42 @@ export function walkMinutes(meters) {
   return Math.max(1, Math.round((meters * WALK_FACTOR) / WALK_M_PER_MIN));
 }
 
-// ---------- 営業中かどうか（日本時間で判断） ----------
+// ---------- 日本時間 ----------
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const jstFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Tokyo', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
 });
 
-function jstNow(now) {
-  const parts = Object.fromEntries(jstFormat.formatToParts(now).map((p) => [p.type, p.value]));
-  const day = DAY_KEYS.indexOf(parts.weekday.toLowerCase().slice(0, 3));
-  return { day, minutes: (Number(parts.hour) % 24) * 60 + Number(parts.minute) };
+/** 日本時間の { y, m, d, day(0=日), hour, minutes(0時からの分) } */
+export function jst(now = new Date()) {
+  const p = Object.fromEntries(jstFormat.formatToParts(now).map((x) => [x.type, x.value]));
+  const hour = Number(p.hour) % 24;
+  return {
+    y: Number(p.year), m: Number(p.month), d: Number(p.day),
+    day: DAY_KEYS.indexOf(p.weekday.toLowerCase().slice(0, 3)),
+    hour, minutes: hour * 60 + Number(p.minute),
+  };
 }
 
+/** 日本時間の日付の文字列（2026-12-17） */
+export function dayKey(now = new Date()) {
+  const t = jst(now);
+  return `${t.y}-${String(t.m).padStart(2, '0')}-${String(t.d).padStart(2, '0')}`;
+}
+
+/** 日本時間の月の文字列（2026-12） */
+export function monthKey(now = new Date()) {
+  return dayKey(now).slice(0, 7);
+}
+
+/** 週の文字列（その週の月曜の日付） */
+export function weekKey(now = new Date()) {
+  const t = jst(now);
+  const monday = new Date(Date.UTC(t.y, t.m - 1, t.d - ((t.day + 6) % 7)));
+  return monday.toISOString().slice(0, 10);
+}
+
+// ---------- 営業時間 ----------
 function toMinutes(t) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim());
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -92,57 +165,80 @@ function toRange(pair) {
   return [a, b];
 }
 
+const hhmm = (min) => `${Math.floor((min % 1440) / 60)}:${String(min % 60).padStart(2, '0')}`;
+
 /**
- * 'open' | 'closed' | 'unknown'
+ * 営業の状態をくわしく返す。
+ * { state: 'open'|'closed'|'unknown', until: '15:00'（営業中の終わり）, next: '17:00'（今日このあと開く時刻） }
  * openHours が無い店・その曜日が書かれていない店は 'unknown'
  */
-export function openState(shop, now = new Date()) {
+export function openInfo(shop, now = new Date()) {
   const oh = shop.openHours;
-  if (!oh || typeof oh !== 'object' || Object.keys(oh).length === 0) return 'unknown';
-  const { day, minutes } = jstNow(now);
+  if (!oh || typeof oh !== 'object' || Object.keys(oh).length === 0) return { state: 'unknown' };
+  const { day, minutes } = jst(now);
   const today = oh[DAY_KEYS[day]];
   const yesterday = oh[DAY_KEYS[(day + 6) % 7]];
+  const todayRanges = (Array.isArray(today) ? today : []).map(toRange).filter(Boolean);
 
-  for (const r of (Array.isArray(today) ? today : []).map(toRange)) {
-    if (r && minutes >= r[0] && minutes < r[1]) return 'open';
+  for (const r of todayRanges) {
+    if (minutes >= r[0] && minutes < r[1]) return { state: 'open', until: hhmm(r[1]) };
   }
   // 前の日から日付をまたいで続いている営業
-  for (const r of (Array.isArray(yesterday) ? yesterday : []).map(toRange)) {
-    if (r && r[1] > 1440 && minutes + 1440 < r[1]) return 'open';
+  for (const r of (Array.isArray(yesterday) ? yesterday : []).map(toRange).filter(Boolean)) {
+    if (r[1] > 1440 && minutes + 1440 < r[1]) return { state: 'open', until: hhmm(r[1]) };
   }
-  return Array.isArray(today) ? 'closed' : 'unknown';
+  if (!Array.isArray(today)) return { state: 'unknown' };
+  const later = todayRanges.filter((r) => r[0] > minutes).sort((a, b) => a[0] - b[0])[0];
+  return { state: 'closed', next: later ? hhmm(later[0]) : '' };
 }
 
-// ---------- 絞り込み・並べ替え ----------
+/** 'open' | 'closed' | 'unknown' */
+export function openState(shop, now = new Date()) {
+  return openInfo(shop, now).state;
+}
 
-/** filters.js の定義と、今の選択（values）で店を絞り込む */
-export function filterShops(shops, defs, values, now = new Date()) {
+// ---------- 検索・絞り込み・並べ替え ----------
+
+/** 店名・料理名・ジャンル・種類・名物で探す */
+export function searchShops(shops, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return shops;
+  const words = q.split(/\s+/);
+  return shops.filter((s) => {
+    const hay = [s.name, s.genre, s.style, s.specialty, ...s.picks.map((p) => p.item)].join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+/**
+ * filters.js の定義（sections）と、今の選択（values）で店を絞り込む。
+ * values: { mood: ['gattsuri', 'don'], budget: 'u1000', with: 'solo', walk: 'w10', openNow: true, ... }
+ */
+export function filterShops(shops, sections, values, now = new Date()) {
   const ctx = { now, openState };
-  const active = defs
-    .map((def) => {
-      const v = values[def.id];
-      if (def.type === 'toggle') return v ? (s) => def.test(s, ctx) : null;
-      if (def.type === 'select' && v) {
-        const opt = def.options(shops).find((o) => o.value === v);
-        if (!opt) return null;
-        return opt.test ? (s) => opt.test(s, ctx) : (s) => s[def.id] === v;
-      }
-      return null;
-    })
-    .filter(Boolean);
-  return shops.filter((s) => active.every((t) => t(s)));
+  const tests = [];
+  sections.forEach((sec) => {
+    const v = values[sec.id];
+    if (sec.type === 'chips' && Array.isArray(v) && v.length) {
+      // 同じ kind の中は「どれか」、kind がちがえば「どれも」
+      const byKind = {};
+      sec.options.filter((o) => v.includes(o.value)).forEach((o) => { (byKind[o.kind] ||= []).push(o.test); });
+      Object.values(byKind).forEach((list) => tests.push((s) => list.some((t) => t(s, ctx))));
+    } else if (sec.type === 'segment' && v) {
+      const opt = sec.options.find((o) => o.value === v);
+      if (opt?.test) tests.push((s) => opt.test(s, ctx));
+    } else if (sec.type === 'switches') {
+      sec.options.forEach((o) => { if (values[o.value]) tests.push((s) => o.test(s, ctx)); });
+    }
+  });
+  return shops.filter((s) => tests.every((t) => t(s)));
 }
 
-export const SORTS = ['distance', 'price'];
-
-export function sortShops(shops, key) {
-  const list = [...shops];
-  if (key === 'price') {
-    return list.sort((a, b) => (a.budget ?? Infinity) - (b.budget ?? Infinity) || a.distance - b.distance);
-  }
-  return list.sort((a, b) => a.distance - b.distance);
-}
-
-export function hasActiveFilter(values) {
-  return Object.values(values).some(Boolean);
+/** 閉まっている店は下へ。そのうえで近い順／安い順 */
+export function sortShops(shops, key, now = new Date()) {
+  const closedLast = (s) => (openState(s, now) === 'closed' ? 1 : 0);
+  const price = (s) => shopPrice(s) ?? Infinity;
+  return [...shops].sort((a, b) => closedLast(a) - closedLast(b)
+    || (key === 'price' ? price(a) - price(b) : 0)
+    || a.distance - b.distance);
 }

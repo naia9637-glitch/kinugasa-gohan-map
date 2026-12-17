@@ -1,22 +1,68 @@
-// ui/mapview.js — 地図の上の部品：読み込み中、「今いる場所」ボタン、地図が出ないときの代わり
+// ui/mapview.js — マップの画面の部品（検索・チップ・現在地・代わりの表示・シートの中身）
 import { esc, icon } from './dom.js';
+import { STR } from '../strings.js';
 
-export function loadingTemplate({ text }) {
-  return `<div class="loading" role="status">${esc(text)}</div>`;
+const M = STR.map;
+
+/** 上の検索と、しぼりこみのボタン（1回だけ描く。件数の赤い丸は badgeTemplate で差し替え） */
+export function topbarTemplate() {
+  return `<form class="mapbar" role="search" data-action-submit="search">
+      <label class="mapbar__search">
+        ${icon('search')}
+        <span class="sr-only">${esc(M.searchLabel)}</span>
+        <input class="mapbar__input" type="search" id="map-search" placeholder="${esc(M.searchPlaceholder)}" data-input="search" autocomplete="off" enterkeyhint="search">
+      </label>
+      <a class="mapbar__filter" href="#filter" aria-label="${esc(M.filterButton)}">${icon('sliders')}<span class="mapbar__badge" id="filter-badge"></span></a>
+    </form>`;
 }
 
-export function controlsTemplate({ locateLabel }) {
-  return `<button type="button" class="btn btn--light btn--icon btn--float" data-action="locate" aria-label="${esc(locateLabel)}" title="${esc(locateLabel)}">${icon('locate')}</button>`;
+export function badgeTemplate(n) {
+  return n ? `<span class="badge" aria-label="${esc(M.filterCount(n))}">${n}</span>` : '';
 }
 
-/** props: { title, text, linkHref, linkLabel, listHtml } */
-export function fallbackTemplate({ title, text, linkHref, linkLabel, listHtml }) {
-  return `<div class="fallback">
-    <div class="fallback__notice" role="status">
-      <p class="fallback__title">${esc(title)}</p>
-      <p class="fallback__text">${esc(text)}</p>
-      <a class="btn btn--light" href="${esc(linkHref)}" target="_blank" rel="noopener">${icon('external')}<span>${esc(linkLabel)}</span></a>
+/** よく使う条件のチップ（横スクロール） */
+export function quickChipsTemplate({ chips, isOn }) {
+  return `<div class="chiprow">${chips.map((c) => {
+    const on = isOn(c);
+    return `<button type="button" class="chip chip--float ${on ? 'is-on' : ''}" aria-pressed="${on}" data-action="quick-chip" data-chip="${esc(c.id)}">${on ? icon('check', 'icon--sm') : ''}${esc(c.label)}</button>`;
+  }).join('')}</div>`;
+}
+
+export function controlsTemplate() {
+  return `<button type="button" class="fab" data-action="locate" aria-label="${esc(M.locate)}">${icon('locate')}</button>`;
+}
+
+export function loadingTemplate() {
+  return `<p class="mapview__loading" role="status">${esc(M.loading)}</p>`;
+}
+
+export function fallbackTemplate({ reason, areaUrl }) {
+  return `<div class="fallback" role="status">
+    <p class="fallback__title">${esc(M.fallbackTitle)}</p>
+    <p class="fallback__text">${esc(M.fallbackText[reason] || M.fallbackText.auth)}</p>
+    <a class="btn btn--light btn--sm" href="${esc(areaUrl)}" target="_blank" rel="noopener">${esc(M.openArea)}${icon('external', 'icon--sm')}</a>
+  </div>`;
+}
+
+/** シート「少し」：件数だけ */
+export function peekTemplate({ count, open, walk }) {
+  return `<div class="peek">
+    <div class="peek__text">
+      <p class="peek__title">${esc(M.nearby(count))}</p>
+      <p class="peek__sub">${esc(M.nearbySub(open, walk))}</p>
     </div>
-    <div class="fallback__list">${listHtml}</div>
+    <a class="btn btn--soft btn--sm" href="#list">${esc(M.toList)}</a>
+  </div>`;
+}
+
+/** シート「半分」「全部」：店の一覧 */
+export function listSheetTemplate({ count, sort, bodyHtml }) {
+  const next = sort === 'distance' ? 'price' : 'distance';
+  return `<div class="sheetlist">
+    <div class="sheetlist__head">
+      <h2 class="sheetlist__title">${esc(M.listTitle(count))}</h2>
+      <button type="button" class="btn btn--soft btn--sm" data-action="sort" data-sort="${next}" aria-label="${esc(`${M.sortLabel}：${M.sorts[sort]}`)}">${esc(M.sorts[sort])}${icon('chevron-down', 'icon--sm')}</button>
+    </div>
+    ${bodyHtml}
   </div>`;
 }

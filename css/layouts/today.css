@@ -1,0 +1,42 @@
+/* today.css — 今日（ホーム） */
+.today { gap: var(--sp-4); }
+.today__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.today__date { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
+.typechip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-pill); background: var(--c-surface); font-size: var(--fs-xs); font-weight: var(--fw-black); }
+.typechip__dot { width: 12px; height: 12px; border-radius: 50%; }
+.mood { display: grid; gap: var(--sp-2); }
+.mood__row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* 今日のいちばん（白い面。店名の所は色にしない） */
+.topcard {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.topcard:active { transform: scale(var(--press-scale)); }
+.topcard__label { justify-self: start; padding: 2px 12px; border-radius: var(--r-pill); background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); font-weight: var(--fw-black); }
+.topcard__body { display: flex; align-items: center; gap: var(--sp-4); }
+.topcard__text { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.topcard__name { font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.topcard__picklabel { margin-top: var(--sp-2); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
+.topcard__pick { font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+.topcard.is-flipping { animation: flip var(--dur-flip) var(--ease-out); }
+@keyframes flip {
+  0% { transform: perspective(900px) rotateY(0); }
+  50% { transform: perspective(900px) rotateY(90deg); }
+  100% { transform: perspective(900px) rotateY(0); }
+}
+
+.today__minis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.minicard { display: grid; align-content: start; gap: 4px; padding: var(--sp-4); border-radius: var(--r-card); background: var(--c-surface); min-width: 0; transition: transform var(--dur-press) var(--ease-out); }
+.minicard:active { transform: scale(var(--press-scale)); }
+.minicard__dish { width: 100%; height: auto; aspect-ratio: 1 / 1; max-width: var(--dish-md); margin-bottom: var(--sp-2); }
+.minicard__name { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: var(--lh-tight); }
+.minicard__pick { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.minicard .tags { margin-top: 4px; }
+.today__bands { display: grid; gap: var(--sp-3); }
+.today__bands:empty { display: none; }
+.today__post { display: inline-flex; align-items: center; gap: var(--sp-2); justify-self: start; min-height: var(--tap); color: var(--c-cobalt); font-size: var(--fs-sm); font-weight: var(--fw-bold); text-decoration: underline; text-underline-offset: 3px; }

@@ -1,0 +1,33 @@
+/* month.css — 月まとめカード */
+.month { gap: var(--sp-4); }
+.monthcard {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  aspect-ratio: 9 / 16;
+  max-height: 72vh;
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
+  padding: var(--sp-6);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.monthcard__dot { position: absolute; top: -40px; right: -40px; width: 180px; height: 180px; border-radius: 50%; }
+.monthcard__dish { position: absolute; top: 34px; right: 22px; width: 92px; height: 92px; }
+.monthcard__title { position: relative; max-width: 60%; font-weight: var(--fw-black); line-height: 1.4; }
+.monthcard__count { display: grid; margin-top: var(--sp-4); }
+.monthcard__num { font-size: 96px; font-weight: var(--fw-black); line-height: 1; letter-spacing: -0.04em; }
+.monthcard__unit { font-size: var(--fs-xl); font-weight: var(--fw-black); }
+.monthcard__facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-2); }
+.monthcard__fact { display: grid; gap: 2px; padding: 10px 14px; border-radius: 18px; background: var(--c-surface); }
+.monthcard__fact--wide { grid-column: 1 / -1; }
+.monthcard__fact dt { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
+.monthcard__fact dd { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: 1.35; }
+.monthcard__fact--wide dd { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.monthcard__shop { min-width: 0; overflow-wrap: anywhere; }
+.monthcard__times { flex: none; }
+.monthcard__type { justify-self: start; margin-top: var(--sp-2); padding: 6px 16px; border-radius: var(--r-pill); background: var(--c-ink); color: var(--c-bg); font-weight: var(--fw-black); transform: rotate(-3deg); }
+.monthcard__foot { position: absolute; right: var(--sp-6); bottom: var(--sp-4); font-size: var(--fs-xs); font-weight: var(--fw-black); }
+.month .actionbar { grid-template-columns: 1fr 1fr; }

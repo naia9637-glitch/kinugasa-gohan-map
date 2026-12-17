@@ -1,51 +1,84 @@
-/* pin.css */
-/* ---- pin（地図のピン。色は JS が tokens.css の値を読んで --pin-fill に入れる） ---- */
-.pin {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  cursor: pointer;
-  transform: translateY(50%); /* 丸の中心を地点に合わせる */
-}
-.pin__dot {
-  width: var(--pin-size);
-  height: var(--pin-size);
-  border-radius: 50%;
-  background: var(--pin-fill, var(--c-genre-other));
-  border: var(--bw-pin) solid var(--c-ink);
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.pin--active .pin__dot { transform: scale(1.45); }
+/* pin.css — 地図のピン。色は map.js が tokens.css の値を読んで --pin-fill に入れる */
 
-/* キャンパスは店と違う形（黒い角丸の四角＋建物のアイコン＋名前） */
-.pin-campus { display: grid; justify-items: center; gap: var(--sp-1); transform: translateY(calc(50% - var(--pin-campus-size) / 2)); }
-.pin-campus__mark {
+/* 店：値段の丸形。下に小さな点（地点） */
+.pin {
+  position: relative;
   display: grid;
-  place-items: center;
-  width: var(--pin-campus-size);
-  height: var(--pin-campus-size);
-  border-radius: var(--r-sm);
-  background: var(--c-ink);
-  color: var(--c-on-ink);
-  border: var(--bw-pin) solid var(--c-surface);
+  justify-items: center;
+  gap: 3px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  cursor: pointer;
+  transform: translateY(calc(var(--pin-dot) / 2));
 }
-.pin-campus__label {
-  padding: 0 var(--sp-2);
+.pin__bubble {
+  padding: 4px 11px;
   border-radius: var(--r-pill);
-  background: var(--c-surface);
-  border: var(--bw-thin) solid var(--c-line-strong);
+  background: var(--pin-fill, var(--c-surface-2));
+  color: var(--c-ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: var(--pin-ring); /* ピンの白い縁（例外） */
+}
+.pin__dot { width: var(--pin-dot); height: var(--pin-dot); border-radius: 50%; background: var(--pin-fill, var(--c-surface-2)); box-shadow: 0 0 0 2px #FFFFFF; }
+.pin--closed .pin__bubble, .pin--closed .pin__dot { background: var(--c-closed); }
+
+/* 選んだ店：料理の面（sm）と黒い値段の札 */
+.pin__selected { display: none; justify-items: center; }
+.pin--active .pin__bubble, .pin--active .pin__dot { display: none; }
+.pin--active .pin__selected { display: grid; animation: pin-pop var(--dur-sheet) var(--ease-spring); }
+.pin__dish { width: 64px; height: 64px; border-radius: 50%; box-shadow: var(--pin-ring); }
+.pin__tag {
+  margin-top: -10px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--c-ink);
+  color: var(--c-bg);
   font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-black);
+  line-height: 1.5;
   white-space: nowrap;
 }
+@keyframes pin-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+/* 衣笠キャンパス：墨色の角丸の札＋小さな三角。札の右下の角が、地点から --off-x / --off-y の位置に来る */
+.campus-pin { position: relative; width: 0; height: 0; }
+.campus-pin__tag {
+  position: absolute;
+  right: calc(var(--off-x, 20px) * -1);
+  bottom: calc(var(--off-y, 6px) * -1);
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--c-ink);
+  color: var(--c-bg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+.campus-pin__tag::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--c-ink);
+}
+.campus-pin__dot { display: none; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-ink); box-shadow: var(--pin-ring); }
+/* 引いた地図では、札をやめて小さな丸 */
+.campus-pin--small .campus-pin__tag { display: none; }
+.campus-pin--small .campus-pin__dot { display: block; }
 
 .pin-user {
   width: var(--pin-user-size);
   height: var(--pin-user-size);
   border-radius: 50%;
   background: var(--c-user);
-  border: 2px solid var(--c-surface);
-  box-shadow: var(--sh-float);
+  box-shadow: var(--pin-ring);
   transform: translateY(50%);
 }

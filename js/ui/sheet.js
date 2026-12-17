@@ -1,65 +1,43 @@
-// ui/sheet.js — 下から出るシート。指で上下に引っぱって「半分」と「全画面」を切り替える。
-import { esc, icon } from './dom.js';
+// ui/sheet.js — マップの下から出るシート。3段（少し・半分・全部）を指で引っぱって切り替える。
+//   少し：件数だけ ／ 半分：リスト ／ 全部：上に地図が少し残る
+// el は .sheet の要素。中の [data-sheet-grip] をつかんで動かす。
 
-/** props: { shop, status, t (strings.sheet), s (STR) } */
-export function sheetTemplate({ shop, status, t, s }) {
-  const pick = shop.picks[0];
-  const hasPrice = pick && pick.price !== '' && pick.price !== null && Number.isFinite(Number(pick.price));
-  return `<div class="sheet__grip" data-sheet-grip>
-      <button type="button" class="sheet__handle" data-sheet-toggle aria-label="${esc(t.expand)}"></button>
-      <div class="sheet__head">
-        <div class="sheet__titles">
-          ${shop.genre ? `<p class="sheet__genre">${esc(shop.genre)}</p>` : ''}
-          <h2 class="sheet__title">${esc(shop.name)}</h2>
-        </div>
-        <button type="button" class="btn btn--light btn--icon" data-action="close-sheet" aria-label="${esc(t.close)}">${icon('close')}</button>
-      </div>
-    </div>
-    <div class="sheet__body">
-      <p class="sheet__facts">
-        <span class="sheet__fact">${icon('walk', 'icon--sm')}${esc(s.walk(shop.walkMin))}</span>
-        <span class="sheet__fact${status === 'open' ? ' sheet__fact--open' : ''}">${icon('clock', 'icon--sm')}${esc(s.status[status])}</span>
-      </p>
-      ${pick ? `<div class="sheet__pick">
-        <p class="sheet__pick-label">${esc(t.pickLabel)}</p>
-        <p class="sheet__pick-row"><span>${esc(pick.item)}</span>${hasPrice ? `<span class="sheet__pick-price">${esc(s.yen(pick.price))}</span>` : ''}</p>
-      </div>` : ''}
-      <a class="btn btn--dark btn--block" href="#shop=${encodeURIComponent(shop.id)}">${esc(t.more)}</a>
-      ${shop.comment ? `<p class="sheet__more">${esc(shop.comment)}${shop.by ? ` ${esc(s.detail.by(shop.by))}` : ''}</p>` : ''}
-    </div>`;
-}
+export const SHEET_STATES = ['peek', 'half', 'full'];
 
-/**
- * シートの動き。el は .sheet の要素。
- * 戻り値: { show(html), hide(), state }
- */
-export function createSheet(el, { onClose } = {}) {
-  let state = 'closed';
+export function createSheet(el, { onSettle } = {}) {
+  let state = 'peek';
   let drag = null;
 
-  const setState = (next, { silent = false } = {}) => {
-    const prev = state;
-    state = next;
-    el.classList.toggle('sheet--half', next === 'half');
-    el.classList.toggle('sheet--full', next === 'full');
-    el.setAttribute('aria-hidden', next === 'closed' ? 'true' : 'false');
-    el.inert = next === 'closed';
-    if (next === 'closed' && prev !== 'closed' && !silent) onClose?.();
-  };
-
-  const peekPx = () => parseFloat(getComputedStyle(el).getPropertyValue('--sheet-peek')) || 0;
+  const css = (name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
   const offsets = () => {
     const h = el.offsetHeight;
-    return { full: 0, half: Math.max(0, h - peekPx()), closed: h };
+    const parent = el.parentElement?.offsetHeight || h;
+    return {
+      full: 0,
+      half: Math.max(0, h - parent * css('--sheet-half-ratio')),
+      peek: Math.max(0, h - css('--sheet-peek')),
+    };
   };
-  const currentOffset = () => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+
+  // 位置は指で動く値なので、インラインの CSS 変数で入れる（例外）
+  const place = (y) => el.style.setProperty('--sheet-y', `${Math.round(y)}px`);
+
+  const setState = (next, { notify = false } = {}) => {
+    state = next;
+    el.dataset.state = next;
+    place(offsets()[next]);
+    if (notify) onSettle?.(next);
+  };
 
   el.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('[data-sheet-grip]') || e.target.closest('[data-action]')) return;
+    // 取っ手をつかむか、「少し」のときはシートのどこでも引っぱれる
+    const onGrip = e.target.closest('[data-sheet-grip]') || (state === 'peek' && !e.target.closest('a, button, input'));
+    if (!onGrip || e.target.closest('a, button:not([data-sheet-toggle]), input')) return;
     if (e.button !== undefined && e.button !== 0) return;
-    drag = { startY: e.clientY, start: currentOffset(), lastY: e.clientY, lastT: e.timeStamp, v: 0, moved: false };
-    el.setPointerCapture(e.pointerId);
-    el.classList.add('sheet--dragging');
+    const start = offsets()[state];
+    drag = { startY: e.clientY, start, lastY: e.clientY, lastT: e.timeStamp, v: 0, moved: false };
+    el.setPointerCapture?.(e.pointerId);
+    el.classList.add('is-dragging');
   });
 
   el.addEventListener('pointermove', (e) => {
@@ -67,53 +45,50 @@ export function createSheet(el, { onClose } = {}) {
     const dy = e.clientY - drag.startY;
     if (Math.abs(dy) > 4) drag.moved = true;
     const o = offsets();
-    const y = Math.min(o.closed, Math.max(0, drag.start + dy));
     const dt = Math.max(1, e.timeStamp - drag.lastT);
     drag.v = (e.clientY - drag.lastY) / dt;
     drag.lastY = e.clientY;
     drag.lastT = e.timeStamp;
-    el.style.transform = `translateY(${y}px)`; // 指の位置に合わせる（動きで変わる値なので例外）
+    place(Math.min(o.peek, Math.max(0, drag.start + dy)));
   });
 
   const end = (e) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    el.classList.remove('sheet--dragging');
-    el.style.transform = '';
+    el.classList.remove('is-dragging');
     if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
     if (!d.moved) {
-      if (e.target.closest?.('[data-sheet-toggle]')) setState(state === 'full' ? 'half' : 'full');
+      if (e.target.closest?.('[data-sheet-toggle]')) setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'half', { notify: true });
+      else setState(state);
       return;
     }
     const o = offsets();
-    const y = Math.min(o.closed, Math.max(0, d.start + (e.clientY - d.startY)));
+    const y = Math.min(o.peek, Math.max(0, d.start + (e.clientY - d.startY)));
     let next;
-    if (d.v > 0.5) next = y < o.half ? 'half' : 'closed';      // 下へ勢いよく
-    else if (d.v < -0.5) next = 'full';                          // 上へ勢いよく
-    else {
-      const near = Object.entries(o).sort((a, b) => Math.abs(a[1] - y) - Math.abs(b[1] - y))[0][0];
-      next = near;
+    const order = ['full', 'half', 'peek'];
+    if (Math.abs(d.v) > 0.5) {
+      // 勢いよく動かしたら、その向きの次の段へ
+      const i = order.indexOf(state);
+      next = d.v > 0 ? order[Math.min(2, i + 1)] : order[Math.max(0, i - 1)];
+    } else {
+      next = order.sort((a, b) => Math.abs(o[a] - y) - Math.abs(o[b] - y))[0];
     }
-    setState(next);
+    setState(next, { notify: true });
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 
   // キーボード：取っ手のボタンで切り替え
   el.addEventListener('click', (e) => {
-    if (e.detail === 0 && e.target.closest('[data-sheet-toggle]')) setState(state === 'full' ? 'half' : 'full');
+    if (e.detail === 0 && e.target.closest('[data-sheet-toggle]')) setState(state === 'full' ? 'half' : state === 'half' ? 'full' : 'half', { notify: true });
   });
 
-  setState('closed', { silent: true });
+  window.addEventListener('resize', () => setState(state));
 
   return {
-    show(html) {
-      el.innerHTML = html;
-      if (state === 'closed') setState('half');
-    },
-    update(html) { el.innerHTML = html; },
-    hide() { setState('closed', { silent: true }); },
+    set(next) { if (next !== state || !el.style.getPropertyValue('--sheet-y')) setState(next); },
+    refresh() { setState(state); },
     get state() { return state; },
   };
 }

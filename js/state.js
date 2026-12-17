@@ -1,82 +1,217 @@
-// state.js — 絞り込み・並び順・保存・選んだ店などの状態と、それを変える関数
+// state.js — アプリの状態と、それを変える関数。端末への保存（localStorage）もここだけ。
 // 画面（DOM）は触らない。変わったら subscribe した関数を呼ぶ。
 
-const SAVED_KEY = 'kinugasa-gohan:saved';
+// 端末に保存するもの（README の「端末に保存しているもの」と同じ）
+export const STORAGE_KEYS = {
+  saved: 'kinugasa-gohan:saved',       // 保存した店の id
+  lists: 'kinugasa-gohan:lists',       // 自分のリスト
+  visits: 'kinugasa-gohan:visits',     // 行った記録
+  profile: 'kinugasa-gohan:profile',   // はじめの5問の結果（タイプ・予算の上限）
+  prefs: 'kinugasa-gohan:prefs',       // 「どっち派？」で育った好みの点
+  meta: 'kinugasa-gohan:meta',         // 帯を出したか、前の日のおすすめ など
+  postDraft: 'kinugasa-gohan:post-draft', // 投稿の書きかけ
+};
 
 const state = {
   shops: [],
   loadError: false,
-  filters: {},          // { genre: '定食', solo: true, ... }
-  sort: 'distance',     // 'distance' | 'price'
-  saved: [],            // 保存した店の id（保存した順）
+  types: [],
+  meanings: [],
+  route: { name: 'today' },
+
+  // 端末に保存するもの
+  saved: [],
+  lists: [],          // [{ id, name, group, shopIds: [] }]
+  visits: [],         // [{ id, shopId, shopName, at, rating, items: [], note }]
+  profile: null,      // { code, budgetMax, appetite, answers }
+  prefs: { GA: 0, BT: 0, SW: 0, CR: 0 },
+  meta: {},
+  postDraft: {},
   storageOk: true,
-  selectedId: null,     // 地図で選んでいる店
-  route: { name: 'map' },
-  mapStatus: 'idle',    // 'idle' | 'loading' | 'ready' | 'unavailable'
-  mapReason: '',        // unavailable の理由：'nokey' | 'loadfail' | 'quota' | 'auth'
+
+  // 画面の中だけの状態
+  filters: {},        // { mood: [], budget, with, walk, openNow, student, cashless }
+  filterDraft: null,  // しぼりこみのシートで編集中の条件
+  query: '',
+  sort: 'distance',
+  selectedId: null,
+  mood: {},           // 今日の気分 { appetite, style }
+  todayPickId: null,  // 「おまかせ」で決めた店
+  welcome: { step: 0, answers: {} },
+  compare: null,      // { pairs, index }
+  visitDraft: null,   // { shopId, rating, items: [], other, showOther, note }
+  savedTab: 'want',
+  savedList: '',      // 保存の画面で選んでいるリスト
+  dialog: null,       // { type: 'newList' | 'pickList' | 'pickShop' | 'budget' | 'reset', ... }
+  visitPrompt: null,  // 「○○、行った？」の帯に出す店の id
+  mapStatus: 'idle',  // 'idle' | 'loading' | 'ready' | 'unavailable'
+  mapReason: '',      // 'nokey' | 'loadfail' | 'quota' | 'auth'
 };
 
 const listeners = new Set();
 
 export function getState() { return state; }
+export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function emit(changed) { listeners.forEach((fn) => fn(state, changed)); }
 
-export function subscribe(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
-function emit(changed) {
-  listeners.forEach((fn) => fn(state, changed));
-}
-
-// ---- データ ----
-export function setShops(shops) { state.shops = shops; state.loadError = false; emit('shops'); }
-export function setLoadError() { state.loadError = true; emit('shops'); }
-
-// ---- 絞り込み・並べ替え ----
-export function setFilter(id, value) {
-  state.filters = { ...state.filters, [id]: value || undefined };
-  emit('filters');
-}
-export function toggleFilter(id) { setFilter(id, !state.filters[id]); }
-export function clearFilters() { state.filters = {}; emit('filters'); }
-export function setSort(key) { if (state.sort !== key) { state.sort = key; emit('sort'); } }
-
-// ---- 保存（localStorage） ----
-function readSaved() {
+// ---------- 端末への保存（使えないときも画面は動くように、すべて try/catch） ----------
+function read(key, fallback) {
   try {
-    const raw = window.localStorage.getItem(SAVED_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.map(String) : [];
+    const raw = window.localStorage.getItem(STORAGE_KEYS[key]);
+    if (raw === null) return fallback;
+    const v = JSON.parse(raw);
+    return v ?? fallback;
   } catch {
     state.storageOk = false;
-    return [];
+    return fallback;
   }
 }
-function writeSaved() {
+function write(key) {
   try {
-    window.localStorage.setItem(SAVED_KEY, JSON.stringify(state.saved));
+    window.localStorage.setItem(STORAGE_KEYS[key], JSON.stringify(state[key]));
     state.storageOk = true;
   } catch {
     state.storageOk = false;
   }
 }
-export function initSaved() { state.saved = readSaved(); }
+
+export function initStorage() {
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  state.saved = arr(read('saved', [])).map(String);
+  state.lists = arr(read('lists', [])).filter((l) => l && l.id && l.name).map((l) => ({ ...l, shopIds: arr(l.shopIds).map(String) }));
+  state.visits = arr(read('visits', [])).filter((v) => v && v.shopId && Number.isFinite(v.at));
+  const p = read('profile', null);
+  state.profile = p && typeof p.code === 'string' && p.code.length === 4 ? p : null;
+  state.prefs = { GA: 0, BT: 0, SW: 0, CR: 0, ...obj(read('prefs', {})) };
+  state.meta = obj(read('meta', {}));
+  state.postDraft = obj(read('postDraft', {}));
+}
+
+/** 記録をすべて消す */
+export function resetAll() {
+  Object.values(STORAGE_KEYS).forEach((k) => { try { window.localStorage.removeItem(k); } catch { /* 使えない端末 */ } });
+  Object.assign(state, {
+    saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: {}, postDraft: {},
+    filters: {}, mood: {}, todayPickId: null, welcome: { step: 0, answers: {} }, compare: null, visitDraft: null,
+    savedList: '', savedTab: 'want', dialog: null, visitPrompt: null,
+  });
+  emit('reset');
+}
+
+// ---------- データ ----------
+export function setShops(shops) { state.shops = shops; state.loadError = false; emit('shops'); }
+export function setLoadError() { state.loadError = true; emit('shops'); }
+export function setTypes({ types, meanings }) { state.types = types; state.meanings = meanings; emit('types'); }
+
+// ---------- 画面 ----------
+export function setRoute(route) { state.route = route; emit('route'); }
+export function setDialog(dialog) { state.dialog = dialog; emit('dialog'); }
+
+// ---------- しぼりこみ・検索・並べ替え ----------
+export function setFilters(values) { state.filters = clean(values); emit('filters'); }
+export function setQuery(q, { silent = false } = {}) { state.query = q; if (!silent) emit('filters'); }
+export function setSort(key) { if (state.sort !== key) { state.sort = key; emit('filters'); } }
+export function openFilterDraft() { state.filterDraft = JSON.parse(JSON.stringify(state.filters)); emit('filterDraft'); }
+export function setFilterDraft(values) { state.filterDraft = clean(values); emit('filterDraft'); }
+export function commitFilterDraft() { if (state.filterDraft) state.filters = clean(state.filterDraft); state.filterDraft = null; emit('filters'); }
+export function dropFilterDraft() { state.filterDraft = null; }
+
+function clean(values) {
+  const out = {};
+  Object.entries(values || {}).forEach(([k, v]) => {
+    if (Array.isArray(v) ? v.length : v) out[k] = v;
+  });
+  return out;
+}
+
+// ---------- 地図 ----------
+export function selectShop(id) { if (state.selectedId !== id) { state.selectedId = id; emit('selected'); } }
+export function setMapStatus(status, reason = '') { state.mapStatus = status; state.mapReason = reason; emit('map'); }
+
+// ---------- 保存 ----------
 export function isSaved(id) { return state.saved.includes(id); }
 export function toggleSaved(id) {
   state.saved = isSaved(id) ? state.saved.filter((x) => x !== id) : [...state.saved, id];
-  writeSaved();
+  if (!isSaved(id)) state.lists = state.lists.map((l) => ({ ...l, shopIds: l.shopIds.filter((x) => x !== id) }));
+  write('saved'); write('lists');
   emit('saved');
   return isSaved(id);
 }
+export function setSavedTab(tab) { state.savedTab = tab; emit('saved'); }
+export function setSavedList(id) { state.savedList = state.savedList === id ? '' : id; emit('saved'); }
 
-// ---- 地図 ----
-export function selectShop(id) { if (state.selectedId !== id) { state.selectedId = id; emit('selected'); } }
-export function setMapStatus(status, reason = '') {
-  state.mapStatus = status;
-  state.mapReason = reason;
-  emit('map');
+// ---------- リスト ----------
+export function createList(name, group) {
+  const list = { id: `l${Date.now().toString(36)}`, name, group, shopIds: [] };
+  state.lists = [...state.lists, list];
+  write('lists');
+  emit('saved');
+  return list;
+}
+/** 店をリストに入れる／外す。入れるときは保存もする */
+export function setShopInList(listId, shopId, on) {
+  state.lists = state.lists.map((l) => {
+    if (l.id !== listId) return l;
+    const has = l.shopIds.includes(shopId);
+    if (on && !has) return { ...l, shopIds: [...l.shopIds, shopId] };
+    if (!on && has) return { ...l, shopIds: l.shopIds.filter((x) => x !== shopId) };
+    return l;
+  });
+  if (on && !isSaved(shopId)) { state.saved = [...state.saved, shopId]; write('saved'); }
+  write('lists');
+  emit('saved');
 }
 
-// ---- 画面 ----
-export function setRoute(route) { state.route = route; emit('route'); }
+// ---------- 行った記録 ----------
+export function startVisit(shopId) {
+  if (state.visitDraft?.shopId === shopId) return;
+  state.visitDraft = { shopId, rating: '', items: [], other: '', showOther: false, note: '' };
+}
+export function updateVisitDraft(patch, { silent = false } = {}) {
+  if (!state.visitDraft) return;
+  state.visitDraft = { ...state.visitDraft, ...patch };
+  if (!silent) emit('visitDraft');
+}
+export function addVisit({ shopId, shopName, rating, items, note }, now = Date.now()) {
+  const visit = { id: `v${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, shopId, shopName, at: now, rating, items, note };
+  state.visits = [...state.visits, visit];
+  state.visitDraft = null;
+  write('visits');
+  emit('visits');
+  return visit;
+}
+
+// ---------- はじめの5問 ----------
+export function setWelcome(patch) { state.welcome = { ...state.welcome, ...patch }; emit('welcome'); }
+export function setProfile(profile) { state.profile = profile; write('profile'); emit('profile'); }
+export function setBudgetMax(max) {
+  if (!state.profile) return;
+  state.profile = { ...state.profile, budgetMax: max };
+  write('profile');
+  emit('profile');
+}
+
+// ---------- どっち派？ ----------
+export function setCompare(c) { state.compare = c; emit('compare'); }
+export function setPrefs(prefs) { state.prefs = prefs; write('prefs'); emit('prefs'); }
+
+// ---------- 今日 ----------
+export function setMood(mood) { state.mood = mood; state.todayPickId = null; emit('mood'); }
+export function setTodayPick(id) { state.todayPickId = id; emit('mood'); }
+export function setVisitPrompt(id) { state.visitPrompt = id; emit('meta'); }
+
+// ---------- 帯などの覚え書き ----------
+export function setMeta(patch, { silent = false } = {}) {
+  state.meta = { ...state.meta, ...patch };
+  write('meta');
+  if (!silent) emit('meta');
+}
+
+// ---------- 投稿の書きかけ ----------
+export function updatePostDraft(patch, { silent = false } = {}) {
+  state.postDraft = { ...state.postDraft, ...patch };
+  write('postDraft');
+  if (!silent) emit('postDraft');
+}
+export function clearPostDraft() { state.postDraft = {}; write('postDraft'); emit('postDraft'); }

@@ -1,37 +1,51 @@
-/* map.css — マップ画面の並べ方 */
-.mapview { position: relative; overflow: hidden; background: var(--c-muted-surface); }
-
+/* map.css — マップの画面（地図・検索・チップ・現在地・シート） */
+.mapview { background: var(--c-map-base); }
 .mapview__stage { position: absolute; inset: 0; }
 .gmap { width: 100%; height: 100%; }
 
-/* 絞り込みチップは地図の上に重ねる */
-.mapview__chips {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: var(--z-map-ui);
-  padding-top: calc(var(--sp-2) + env(safe-area-inset-top));
-  pointer-events: none;
+.mapview__top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: grid; gap: var(--sp-2); padding-top: calc(var(--sp-3) + env(safe-area-inset-top)); pointer-events: none; }
+.mapview__top > * { pointer-events: auto; }
+.mapbar { display: flex; gap: var(--sp-2); padding: 0 var(--gutter); }
+.mapbar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  box-shadow: var(--sh-float);
+  color: var(--c-ink-sub);
 }
-.mapview__chips .chips { pointer-events: auto; }
-.mapview__chips .chip { box-shadow: var(--sh-float); }
+.mapbar__input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--c-ink); font-size: 16px; font-weight: var(--fw-bold); }
+.mapbar__input::placeholder { color: var(--c-ink-mute); opacity: 1; }
+.mapbar__input:focus { outline: none; }
+.mapbar__search:focus-within { outline: 3px solid var(--c-cobalt); }
+.mapbar__filter { position: relative; display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--c-ink); color: var(--c-bg); }
+.mapbar__badge { position: absolute; top: -4px; right: -4px; }
 
-.mapview__controls {
-  position: absolute;
-  right: var(--sp-4);
-  bottom: var(--sp-4);
-  z-index: var(--z-map-ui);
-  transition: transform var(--dur-slow) var(--ease-out);
-}
-.mapview--sheet-open .mapview__controls { transform: translateY(calc(-1 * var(--sheet-peek))); }
+.mapview__status { position: absolute; left: var(--gutter); right: var(--gutter); top: 150px; z-index: 2; display: grid; justify-items: center; pointer-events: none; }
+.mapview__status > * { pointer-events: auto; }
+.mapview__controls { position: absolute; right: var(--gutter); bottom: calc(var(--sheet-peek) + var(--sp-4)); z-index: 2; transition: opacity var(--dur-fast); }
+.mapview[data-sheet="full"] .mapview__controls, .mapview[data-sheet="half"] .mapview__controls { opacity: 0; pointer-events: none; }
 
-.mapview__status { position: absolute; inset: 0; }
-.mapview__status:empty { display: none; }
+/* 地図が出ないとき：地図の面の上に、代わりの表示を出す */
+.mapview[data-map="unavailable"] .mapview__stage { background: var(--c-map-base); }
 
-/* 地図が出ないとき：一覧として縦にスクロールさせる */
-.mapview--fallback { overflow-y: auto; }
-.mapview--fallback .mapview__chips { position: sticky; background: var(--c-bg); padding-bottom: var(--sp-1); }
-.mapview--fallback .mapview__status { position: static; }
-.mapview--fallback .mapview__stage,
-.mapview--fallback .mapview__controls { display: none; }
+/* ?pinedit=1 の位置合わせの箱 */
+.pinedit { position: fixed; left: var(--sp-3); right: var(--sp-3); bottom: calc(var(--tabbar-h) + var(--sp-3)); z-index: 30; display: grid; gap: var(--sp-2); max-width: 460px; padding: var(--sp-4); border-radius: var(--r-card); background: var(--c-surface); box-shadow: var(--sh-sheet); }
+.pinedit__title { font-weight: var(--fw-black); }
+.pinedit__hint { font-size: var(--fs-xs); color: var(--c-ink-sub); }
+.pinedit__value { padding: var(--sp-2) var(--sp-3); border-radius: 12px; background: var(--c-bg); font-size: var(--fs-xs); white-space: pre-wrap; word-break: break-all; }
+.pinedit__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.pinedit__arrows { display: flex; gap: 4px; }
+.pinedit__arrows .iconbtn { background: var(--c-bg); }
+
+/* 検索としぼりこみは、マップの画面（地図・リスト・しぼりこみ）だけで出す */
+.mapview:not([data-maproute]) .mapview__top { display: none; }
+/* シート「全部」のときは、上の検索の段を隠す（上に残る64pxは地図だけ） */
+.mapview__top { transition: opacity var(--dur-fast); }
+.mapview[data-sheet="full"] .mapview__top { opacity: 0; pointer-events: none; }
+.mapview[data-sheet="full"] .mapview__top > * { pointer-events: none; }

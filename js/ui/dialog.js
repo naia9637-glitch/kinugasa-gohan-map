@@ -1,0 +1,71 @@
+// ui/dialog.js — 画面の上に重ねる小さな箱（リストを作る・リストに入れる・店をえらぶ・予算・すべて消す）
+import { esc, icon } from './dom.js';
+import { GROUPS, GROUP_IDS, groupTone } from '../groups.js';
+import { STR } from '../strings.js';
+
+const D = STR.dialog;
+
+function frame(title, body, foot, { danger = false } = {}) {
+  return `<div class="dialog-backdrop" data-action="close-dialog"></div>
+  <div class="dialog ${danger ? 'dialog--danger' : ''}" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <header class="dialog__head">
+      <h2 class="dialog__title" id="dialog-title">${esc(title)}</h2>
+      <button type="button" class="iconbtn" data-action="close-dialog" aria-label="${esc(STR.common.close)}">${icon('close')}</button>
+    </header>
+    <div class="dialog__body">${body}</div>
+    ${foot ? `<footer class="dialog__foot">${foot}</footer>` : ''}
+  </div>`;
+}
+
+export function newListDialog({ name = '', group = 'tomato' }) {
+  const body = `<label class="field"><span class="field__label">${esc(D.listName)}</span>
+      <input class="field__input" type="text" id="dlg-list-name" data-input="dialog-name" value="${esc(name)}" placeholder="${esc(D.listNamePlaceholder)}" maxlength="20" autocomplete="off"></label>
+    <fieldset class="fsec"><legend class="fsec__label">${esc(D.listColor)}</legend>
+      <div class="swatches" role="radiogroup" aria-label="${esc(D.listColor)}">${GROUP_IDS.map((g) => {
+        const on = group === g;
+        return `<button type="button" role="radio" aria-checked="${on}" class="swatch tone--${groupTone(g)} ${on ? 'is-on' : ''}" data-action="dialog-color" data-value="${g}" aria-label="${esc(GROUPS[g].label)}">${on ? icon('check', 'icon--sm') : ''}</button>`;
+      }).join('')}</div></fieldset>`;
+  return frame(D.newListTitle, body, `<button type="button" class="btn btn--primary btn--block" data-action="dialog-create-list">${esc(D.create)}</button>`);
+}
+
+export function pickListDialog({ lists, shopId }) {
+  const body = lists.length
+    ? `<ul class="picklist">${lists.map((l) => {
+      const on = l.shopIds.includes(shopId);
+      return `<li><button type="button" role="checkbox" aria-checked="${on}" class="picklist__row" data-action="dialog-toggle-list" data-id="${esc(l.id)}">
+        <span class="picklist__dot tone--${groupTone(l.group)}" aria-hidden="true"></span><span class="picklist__name">${esc(l.name)}</span>
+        <span class="checkbox ${on ? 'is-on' : ''}" aria-hidden="true">${on ? icon('check', 'icon--sm') : ''}</span></button></li>`;
+    }).join('')}</ul>`
+    : `<p class="dialog__text">${esc(D.noLists)}</p>`;
+  const foot = `<button type="button" class="btn btn--light" data-action="new-list" data-then="${esc(shopId)}">${icon('plus', 'icon--sm')}${esc(D.newListInline)}</button>
+    <button type="button" class="btn btn--primary" data-action="close-dialog">${esc(D.pickListDone)}</button>`;
+  return frame(D.pickListTitle, body, foot);
+}
+
+export function pickShopDialog({ query, shops }) {
+  const body = `<label class="field"><span class="sr-only">${esc(D.pickShopPlaceholder)}</span>
+      <input class="field__input" type="search" id="dlg-shop-q" data-input="dialog-shop-q" value="${esc(query)}" placeholder="${esc(D.pickShopPlaceholder)}" autocomplete="off"></label>
+    <ul class="picklist" id="dlg-shop-list">${pickShopRows(shops)}</ul>`;
+  return frame(D.pickShopTitle, body, '');
+}
+
+export function pickShopRows(shops) {
+  return shops.length
+    ? shops.map((s) => `<li><a class="picklist__row" href="#visit=${encodeURIComponent(s.id)}" data-action="close-dialog-link"><span class="picklist__name">${esc(s.name)}</span>${icon('chevron-right', 'icon--sm')}</a></li>`).join('')
+    : `<li class="dialog__text">${esc(D.pickShopNone)}</li>`;
+}
+
+export function budgetDialog({ value }) {
+  const opts = [800, 1000, 1500, null];
+  const body = `<div class="segment segment--stack" role="radiogroup" aria-label="${esc(D.budgetTitle)}">${opts.map((v) => {
+    const on = value === v;
+    return `<button type="button" role="radio" aria-checked="${on}" class="segment__opt ${on ? 'is-on' : ''}" data-action="dialog-budget" data-value="${v ?? 'any'}">${esc(STR.me.budgetValue[v ?? 'any'])}</button>`;
+  }).join('')}</div>`;
+  return frame(D.budgetTitle, body, '');
+}
+
+export function resetDialog() {
+  return frame(D.resetTitle, `<p class="dialog__text">${esc(D.resetText)}</p>`,
+    `<button type="button" class="btn btn--light" data-action="close-dialog">${esc(STR.common.cancel)}</button>
+     <button type="button" class="btn btn--danger" data-action="confirm-reset">${esc(D.resetConfirm)}</button>`, { danger: true });
+}

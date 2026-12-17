@@ -1,62 +1,63 @@
-/* chip.css — 絞り込みのチップ（横スクロール）と、並べ替えの切り替え */
-.chips {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.chips::-webkit-scrollbar { display: none; }
-
-.chips__track {
-  display: flex;
-  gap: var(--sp-2);
-  width: max-content;
-  padding: var(--sp-1) var(--sp-4);
-}
-
+/* chip.css — チップ（高さ40px、押せる範囲は44px）。選んだら黒＋チェック */
 .chip {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-1);
-  min-height: var(--tap);
+  gap: 6px;
+  height: var(--chip-h);
+  margin: 2px 0;
   padding: 0 var(--sp-4);
   border-radius: var(--r-pill);
-  border: var(--bw-thin) solid var(--c-line-strong);
   background: var(--c-surface);
   color: var(--c-ink);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-out);
 }
+/* 見た目は40px、押せる範囲は上下に2pxずつ広げて44px */
+.chip::after { content: ""; position: absolute; inset: -2px 0; }
+.chip.is-on { background: var(--c-ink); color: var(--c-bg); }
+.chip--white { background: var(--c-surface); }
+.chip--soft { background: var(--c-surface-2); }
+.chip--float { box-shadow: var(--sh-float); }
 
-.chip--on { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-on-ink); }
-.chip--clear { border-color: transparent; background: transparent; color: var(--c-ink-sub); text-decoration: underline; text-underline-offset: 3px; }
-
-/* 選ぶタイプのチップ：見えない <select> を上に重ねる */
-.chip--select { padding-right: var(--sp-3); }
-.chip__select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  appearance: none;
-}
-.chip__select:focus-visible + .chip__label { text-decoration: underline; }
-.chip:focus-within { outline: 2px solid var(--c-ink); outline-offset: 2px; }
-
-/* 並べ替え（近い順／安い順） */
-.chip-group {
+/* 小さなタグ（徒歩○分・営業中など。押せない） */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
   display: inline-flex;
-  padding: var(--sp-1);
-  gap: var(--sp-1);
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
   border-radius: var(--r-pill);
-  background: var(--c-surface);
-  border: var(--bw-thin) solid var(--c-line);
+  background: var(--c-bg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  line-height: 1.4;
 }
-.chip-group .chip { border-color: transparent; min-height: calc(var(--tap) - var(--sp-2)); }
-.chip-group .chip--on { border-color: var(--c-ink); }
+.tag--genre { background: var(--c-surface); }
+
+/* 味のグループのタグ（色の点＋言葉）。店名の所は色にしない */
+.gtag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
+.gtag__dot { width: 10px; height: 10px; flex: none; border-radius: 50%; }
+
+.price { display: inline-block; margin-left: 0.5em; font-weight: var(--fw-black); white-space: nowrap; }
+
+/* 件数の赤い丸 */
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--c-tomato);
+  color: var(--c-ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  line-height: 1;
+}
+
+/* 横に並ぶチップの段（はみ出したら横スクロール） */
+.chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 2px var(--gutter) 6px; scrollbar-width: none; }
+.chiprow::-webkit-scrollbar { display: none; }
