@@ -19,7 +19,7 @@ import { buildEntry, issueUrl } from './post.js';
 import * as S from './state.js';
 import * as MapApi from './map.js';
 import { bindActions } from './actions.js';
-import { esc } from './ui/dom.js';
+import { esc, loadIconSprite, useInlineSprite } from './ui/dom.js';
 import { tabbarTemplate } from './ui/tabbar.js';
 import { emptyTemplate } from './ui/empty.js';
 import { shopRows, shopRow } from './ui/row.js';
@@ -31,7 +31,8 @@ import { questionTemplate, typeResultTemplate } from './ui/welcome.js';
 import { compareTemplate } from './ui/compare.js';
 import { meTemplate } from './ui/me.js';
 import { monthTemplate } from './ui/month.js';
-import { postTemplate, postOutputTemplate } from './ui/post.js';
+import { postTemplate, postOutputTemplate, postSuggestTemplate, postPlaceTemplate } from './ui/post.js';
+import { placesUsable, suggestPlaces, placeDetail, placeUrl, searchUrl, SEARCH_MIN_CHARS, SEARCH_DELAY_MS } from './places.js';
 import { filterSheetTemplate } from './ui/filter.js';
 import { newListDialog, pickListDialog, pickShopDialog, pickShopRows, budgetDialog, resetDialog } from './ui/dialog.js';
 import { pineditTemplate, pineditValue } from './ui/pinedit.js';
@@ -287,6 +288,7 @@ function renderSheet(state) {
     }
     const now = new Date();
     return peekTemplate({
+      total: state.shops.length,
       count: shops.length,
       open: shops.filter((s) => openState(s, now) === 'open').length,
       walk: shops.length ? Math.max(...shops.map((s) => s.walkMin)) : 0,
@@ -396,7 +398,7 @@ function renderMonth(state) {
 }
 
 function renderPost(state) {
-  return postTemplate({ draft: state.postDraft, built: buildEntry(state.postDraft) });
+  return postTemplate({ draft: state.postDraft, built: buildEntry(state.postDraft), suggestHtml: postSuggestTemplate(postSuggest) });
 }
 
 // ---------- 描画 ----------
@@ -883,7 +885,28 @@ const handlers = {
     if (!built.ok) return;
     window.open(issueUrl(STR.post.issueTitle(built.entry.name), STR.post.issueBody(built.json)), '_blank', 'noopener');
   },
-  'post-clear': () => { S.clearPostDraft(); showToast(STR.post.cleared); },
+  'post-clear': () => { postSuggest = { status: 'idle', items: [] }; S.clearPostDraft(); showToast(STR.post.cleared); },
+  'post-pick-place': async ({ index }) => {
+    const s = postSuggest.items[Number(index)];
+    if (!s) return;
+    try {
+      const d = await placeDetail(s);
+      postSuggest = { status: 'idle', items: [] };
+      S.updatePostDraft({ name: s.name, mapUrl: placeUrl(s.name, s.id), mapAuto: 'place', placeId: s.id, lat: d.lat, lng: d.lng, address: d.address });
+      refreshPostParts();
+      showToast(STR.post.placeChosen(s.name));
+    } catch (err) {
+      console.warn('places:', err?.message || err);
+      showToast(STR.post.placeFailed);
+    }
+  },
+  'post-reset-place': () => {
+    const name = String(S.getState().postDraft.name || '').trim();
+    S.updatePostDraft({ mapUrl: name ? searchUrl(name) : '', mapAuto: name ? 'search' : '', lat: undefined, lng: undefined, address: '', placeId: '' });
+    $('post-name')?.focus();
+    if (name) onPostNameInput(name);
+    refreshPostParts();
+  },
 
   // キャンパスのピンの位置合わせ（?pinedit=1）
   'pinedit-move': ({ dir }) => {
@@ -966,9 +989,58 @@ function onInput(e) {
     dialogDraft.q = el.value;
     setHtml($('dlg-shop-list'), pickShopRows(pickShopResults(st, el.value)));
   } else if (el.dataset.post) {
-    S.updatePostDraft({ [el.dataset.post]: el.value }, { silent: true });
-    setHtml($('post-out'), postOutputTemplate({ built: buildEntry(S.getState().postDraft) }));
+    const field = el.dataset.post;
+    const patch = { [field]: el.value };
+    // リンクを自分で書き替えたら、自動で入れた場所は使わない
+    if (field === 'mapUrl') Object.assign(patch, { mapAuto: '', lat: undefined, lng: undefined, address: '', placeId: '' });
+    S.updatePostDraft(patch, { silent: true });
+    if (field === 'name') onPostNameInput(el.value);
+    refreshPostParts();
   }
+}
+
+// ---------- 投稿：店名から Googleマップの場所を探す ----------
+let postSuggest = { status: 'idle', items: [] };
+let postSearchTimer = null;
+let postSearchSeq = 0;
+
+/** リンク欄・場所の状態・班に届く内容を、入力欄は描き直さずに更新する */
+function refreshPostParts() {
+  const draft = S.getState().postDraft;
+  const urlInput = $('post-mapUrl');
+  if (urlInput && document.activeElement !== urlInput && urlInput.value !== (draft.mapUrl || '')) urlInput.value = draft.mapUrl || '';
+  if ($('post-place')) setHtml($('post-place'), postPlaceTemplate({ draft }));
+  if ($('post-out')) setHtml($('post-out'), postOutputTemplate({ built: buildEntry(draft) }));
+  if ($('post-suggest')) setHtml($('post-suggest'), postSuggestTemplate(postSuggest));
+}
+
+function onPostNameInput(value) {
+  const name = value.trim();
+  const draft = S.getState().postDraft;
+  // リンクが空か、自動で作った検索リンクなら、店名から作り直す（お金のかからないリンク）
+  if (!draft.mapUrl || draft.mapAuto === 'search') {
+    S.updatePostDraft(name ? { mapUrl: searchUrl(name), mapAuto: 'search' } : { mapUrl: '', mapAuto: '' }, { silent: true });
+  }
+  clearTimeout(postSearchTimer);
+  const seq = ++postSearchSeq;
+  if (name.length < SEARCH_MIN_CHARS || !placesUsable(config.mapsApiKey)) {
+    postSuggest = { status: 'idle', items: [] };
+    return;
+  }
+  postSearchTimer = setTimeout(async () => {
+    postSuggest = { status: 'loading', items: [] };
+    refreshPostParts();
+    try {
+      const items = await suggestPlaces(config.mapsApiKey, name);
+      if (seq !== postSearchSeq) return;
+      postSuggest = { status: items.length ? 'list' : 'none', items };
+    } catch (err) {
+      console.warn('places:', err?.message || err);
+      if (seq !== postSearchSeq) return;
+      postSuggest = { status: 'idle', items: [] }; // 使えないときは、店名からの検索リンクだけにする
+    }
+    refreshPostParts();
+  }, SEARCH_DELAY_MS);
 }
 
 // 保存ボタンの長押しで「リストに入れる」
@@ -1011,6 +1083,7 @@ function checkVisitPrompt() {
 // ---------- 起動 ----------
 async function boot() {
   S.initStorage();
+  useInlineSprite(await loadIconSprite());
   if (USE_SAMPLE) document.body.insertAdjacentHTML('beforeend', `<span class="sample-badge">${esc(STR.sampleBadge)}</span>`);
 
   const root = els.app;

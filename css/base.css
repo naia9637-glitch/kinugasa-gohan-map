@@ -51,6 +51,10 @@ small { font-size: var(--fs-xs); }
 .tone--white { background: var(--c-surface); color: var(--c-ink); }
 .tone--none { background: var(--c-surface-2); color: var(--c-ink); }
 
+/* ページに入れたアイコンのスプライト（見えない） */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sprite svg { width: 0; height: 0; }
+
 /* 画面には出さず、読み上げだけする文字 */
 .sr-only {
   position: absolute;

@@ -50,6 +50,8 @@
 .field__input {
   width: 100%;
   min-height: 52px;
+  -webkit-appearance: none;
+  appearance: none;
   padding: 12px 16px;
   border: 0;
   border-radius: 16px;

@@ -2,6 +2,7 @@
 // アプリは自分では送らない。押した人が「コピー」「ファイルで保存」「GitHubのIssue」を選ぶ。
 import { esc, icon } from './dom.js';
 import { GROUPS, GROUP_IDS, groupTone } from '../groups.js';
+import { distanceMeters, walkMinutes, CAMPUS } from '../data.js';
 import { STR } from '../strings.js';
 
 const P = STR.post;
@@ -32,6 +33,38 @@ function choice(name, draft, options) {
 
 const yesNo = [{ value: 'yes', label: P.yes }, { value: 'no', label: P.no }];
 
+/** 店名の下の、Googleマップの候補 props: { status: 'idle'|'loading'|'list'|'none', items } */
+export function postSuggestTemplate({ status, items = [] }) {
+  if (status === 'idle') return '';
+  if (status === 'loading') return `<p class="post__suggest-note">${esc(P.suggestLoading)}</p>`;
+  if (status === 'none') return `<p class="post__suggest-note">${esc(P.suggestNone)}</p>`;
+  return `<p class="post__suggest-title">${esc(P.suggestTitle)}<small>${esc(P.suggestHint)}</small></p>
+    <ul class="post__suggest-list">${items.map((s, i) => `<li><button type="button" class="post__suggest-item" data-action="post-pick-place" data-index="${i}">
+      <span class="post__suggest-name">${esc(s.name)}</span>
+      <span class="post__suggest-sub">${esc([s.sub, s.meters !== null ? P.suggestDistance(s.meters) : ''].filter(Boolean).join('・'))}</span>
+    </button></li>`).join('')}</ul>`;
+}
+
+/** リンク欄の下の、場所の状態（選んだ場所・自動で作ったリンク） props: { draft } */
+export function postPlaceTemplate({ draft }) {
+  const url = String(draft.mapUrl || '').trim();
+  if (draft.mapAuto === 'place' && Number.isFinite(draft.lat)) {
+    const min = walkMinutes(distanceMeters(CAMPUS, { lat: draft.lat, lng: draft.lng }));
+    return `<p class="post__place is-ok">${esc(P.placePicked(draft.address, min))}</p>
+      <div class="post__place-actions">
+        <a class="btn btn--soft btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('external', 'icon--sm')}${esc(P.placeCheck)}</a>
+        <button type="button" class="btn btn--text btn--sm" data-action="post-reset-place">${esc(P.placeReset)}</button>
+      </div>`;
+  }
+  if (draft.mapAuto === 'search' && url) {
+    return `<p class="post__place">${esc(P.searchMade)}</p>
+      <div class="post__place-actions">
+        <a class="btn btn--soft btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('external', 'icon--sm')}${esc(P.placeCheck)}</a>
+      </div>`;
+  }
+  return '';
+}
+
 /** 班に届く内容と、3つのボタン（入力のたびにここだけ描き直す） props: { built } */
 export function postOutputTemplate({ built }) {
   const loc = built.location
@@ -49,8 +82,8 @@ export function postOutputTemplate({ built }) {
     <p class="field__note">${esc(P.issueNote)}</p>`;
 }
 
-/** props: { draft, built } */
-export function postTemplate({ draft, built }) {
+/** props: { draft, built, suggestHtml } */
+export function postTemplate({ draft, built, suggestHtml = '' }) {
   return `<div class="page page--post post">
     <header class="topbar">
       <button type="button" class="iconbtn iconbtn--white" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button>
@@ -61,7 +94,14 @@ export function postTemplate({ draft, built }) {
     <p class="page__lead">${esc(P.lead)}</p>
 
     <section class="card post__form">
-      ${text('name', draft, { required: true, max: 40 })}
+      <div class="post__namebox">
+        ${text('name', draft, { required: true, max: 40 })}
+        <div class="post__suggest" id="post-suggest" aria-live="polite">${suggestHtml}</div>
+      </div>
+      <div class="post__mapbox">
+        ${text('mapUrl', draft, { type: 'url', note: P.fields.mapUrlNote, max: 600 })}
+        <div class="post__placebox" id="post-place">${postPlaceTemplate({ draft })}</div>
+      </div>
       ${text('item', draft, { required: true, max: 40 })}
       ${text('price', draft, { type: 'text', inputmode: 'numeric', max: 6 })}
       ${text('itemNote', draft, { max: 80 })}
@@ -70,7 +110,6 @@ export function postTemplate({ draft, built }) {
       ${choice('style', draft, P.styleOptions.map((v) => ({ value: v, label: v })))}
       ${choice('group', draft, [...GROUP_IDS.map((g) => ({ value: g, label: GROUPS[g].label, tone: groupTone(g) })), { value: '', label: P.unknown }])}
       ${choice('appetite', draft, P.appetiteOptions.map((v) => ({ value: v, label: v })))}
-      ${text('mapUrl', draft, { type: 'url', note: P.fields.mapUrlNote, max: 600 })}
       ${text('hours', draft)}
       ${text('closed', draft)}
       ${text('payment', draft)}

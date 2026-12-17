@@ -45,11 +45,13 @@ export function fallbackTemplate({ reason, areaUrl }) {
 }
 
 /** シート「少し」：件数だけ */
-export function peekTemplate({ count, open, walk }) {
+export function peekTemplate({ count, open, walk, total }) {
+  const title = !total ? M.peekNoData : !count ? M.peekNone : M.nearby(count);
+  const sub = !total ? M.peekNoDataSub : !count ? M.peekNoneSub : M.nearbySub(open, walk);
   return `<div class="peek">
     <div class="peek__text">
-      <p class="peek__title">${esc(M.nearby(count))}</p>
-      <p class="peek__sub">${esc(M.nearbySub(open, walk))}</p>
+      <p class="peek__title">${esc(title)}</p>
+      <p class="peek__sub">${esc(sub)}</p>
     </div>
     <a class="btn btn--soft btn--sm" href="#list">${esc(M.toList)}</a>
   </div>`;

@@ -31,7 +31,9 @@ const bool = (v) => (v === 'yes' ? true : v === 'no' ? false : undefined);
 /** 入力から shops.json の1件分を作る */
 export function buildEntry(form, now = new Date()) {
   const ok = Boolean(text(form.name) && text(form.item));
-  const loc = parseLatLng(form.mapUrl);
+  // 候補から選んだ場所（lat/lng）があればそれを、無ければリストのリンクから読む
+  const picked = Number.isFinite(form.lat) && Number.isFinite(form.lng) ? { lat: form.lat, lng: form.lng } : null;
+  const loc = picked || parseLatLng(form.mapUrl);
   const picks = [
     { item: text(form.item), price: num(form.price), note: text(form.itemNote), image: '' },
     { item: text(form.item2), price: num(form.price2), note: undefined, image: '' },
@@ -55,7 +57,8 @@ export function buildEntry(form, now = new Date()) {
     party: bool(form.party),
     lat: loc?.lat,
     lng: loc?.lng,
-    mapUrl: loc ? undefined : text(form.mapUrl),
+    address: text(form.address),
+    mapUrl: text(form.mapUrl),
     comment: text(form.comment),
     by: text(form.by),
     checkedAt: `${y}-${m}`,

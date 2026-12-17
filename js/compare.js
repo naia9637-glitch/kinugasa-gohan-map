@@ -20,6 +20,9 @@ export function makePairs(types, n = COMPARE_ROUNDS, random = Math.random) {
     const j = Math.floor(random() * (i + 1));
     [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
   }
+  // 「わたし」のバランスの帯（ガッツリ↔あっさり・冒険↔定番）が動く問題を先に出す
+  const touchesBar = (p) => p[0].code[0] !== p[1].code[0] || p[0].code[1] !== p[1].code[1];
+  pairs.sort((a, b) => touchesBar(b) - touchesBar(a));
   const used = new Set();
   const out = [];
   for (const p of pairs) {

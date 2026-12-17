@@ -20,3 +20,21 @@
 .post__send { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .post__send .btn--light { background: var(--c-bg); }
 .post__send .btn--block { grid-column: 1 / -1; }
+
+/* 店名の候補（Googleマップ）と、場所の状態 */
+.post__namebox, .post__mapbox { display: grid; gap: var(--sp-2); }
+.post__suggest:empty, .post__placebox:empty { display: none; }
+.post__suggest { display: grid; gap: var(--sp-2); }
+.post__suggest-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-black); }
+.post__suggest-title small { color: var(--c-ink-sub); font-weight: var(--fw-bold); }
+.post__suggest-note { font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.post__suggest-list { display: grid; border-radius: 16px; background: var(--c-bg); padding: 0 var(--sp-3); }
+.post__suggest-list li + li { border-top: 1px solid var(--c-line); }
+.post__suggest-item { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--sp-2) 0; text-align: left; }
+.post__suggest-name { font-weight: var(--fw-black); line-height: 1.4; }
+.post__suggest-sub { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-sub); line-height: 1.5; }
+.post__placebox { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: 16px; background: var(--c-bg); }
+.post__place { font-size: var(--fs-sm); line-height: 1.6; }
+.post__place.is-ok { font-weight: var(--fw-bold); }
+.post__place-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.post__place-actions .btn--soft { background: var(--c-surface); }

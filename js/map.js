@@ -20,6 +20,9 @@ let activeId = null;
 let failed = false;
 let onFailureCb = () => {};
 let pinClickCb = () => {};
+let placesBusy = false;
+/** 店名の候補を探している間は、キーの問題を地図の失敗として扱わない（places.js が使う） */
+export function setPlacesBusy(on) { placesBusy = on; }
 let campusMarker = null;
 let campusEl = null;
 let campusOffset = { ...CAMPUS_PIN_OFFSET };
@@ -37,7 +40,8 @@ function fail(reason) {
   onFailureCb(reason);
 }
 
-function loadScript(apiKey) {
+/** Maps JavaScript API の読み込みだけ（地図は作らない。地図の読み込み回数には数えられない） */
+export function loadMapsScript(apiKey) {
   return new Promise((resolve, reject) => {
     if (window.google?.maps?.importLibrary) { resolve(); return; }
     const cb = `__kgmReady${Date.now()}`;
@@ -71,9 +75,9 @@ function watchForErrors(el) {
 export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, wide = false, pinEdit = false, onPinClick, onMapClick, onFailure, onCampusMove }) {
   onFailureCb = onFailure || onFailureCb;
   // キーが使えないとき（制限・無効・請求の問題など）に Google が呼ぶ関数
-  window.gm_authFailure = () => fail('auth');
+  window.gm_authFailure = () => { if (!placesBusy) fail('auth'); };
 
-  await loadScript(apiKey);
+  await loadMapsScript(apiKey);
   const [{ Map: GMap }, { AdvancedMarkerElement }] = await Promise.all([
     google.maps.importLibrary('maps'),
     google.maps.importLibrary('marker'),
