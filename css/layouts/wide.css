@@ -23,7 +23,8 @@
 .overlay, .dialog-layer { align-items: center; justify-items: center; }
 .fsheet { width: 480px; max-height: calc(100dvh - 80px); border-radius: var(--r-sheet); }
 .dialog { border-radius: var(--r-sheet); }
-.toast { left: calc(var(--nav-w) + var(--gutter)); right: auto; width: calc(var(--feed-w) - var(--gutter) * 2); bottom: 96px; }
+.toast { left: calc(var(--nav-w) + var(--gutter)); right: calc(100vw - var(--nav-w) - var(--feed-w) + var(--gutter)); bottom: 96px; }
+.app:not([data-split="1"]) ~ .toast { right: var(--gutter); }
 .pinedit { left: auto; right: var(--sp-3); bottom: var(--sp-3); width: 400px; }
 
 /* わたし：上で切れないように、色の面を角丸の札にする */

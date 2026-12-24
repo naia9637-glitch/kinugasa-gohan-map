@@ -31,7 +31,7 @@ function card({ shop, info, saved, routeUrl, fromHere }) {
 /** props: { items, label, emptyHtml, fromHere } */
 export function pickTemplate({ items, label, emptyHtml, fromHere }) {
   return `<div class="picks">
-    <header class="picks__bar"><button type="button" class="round" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button>${items.length ? originButton(fromHere, 'originbtn--float') : ''}<p>${esc(label)}</p></header>
+    <header class="picks__bar"><div class="picks__tools"><button type="button" class="round" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button>${items.length ? originButton(fromHere) : ''}<p>${esc(label)}</p></div></header>
     ${items.length ? items.map((x) => card({ ...x, fromHere })).join('') : emptyHtml}
   </div>`;
 }

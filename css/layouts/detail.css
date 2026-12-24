@@ -1,12 +1,12 @@
 /* detail.css — お店のページ */
 .detail { display: flex; flex-direction: column; min-height: 100%; }
-.detail__top { position: relative; height: 270px; flex: none; }
+.detail__top { position: relative; height: min(270px, 42vh); flex: none; }
 .detail__top .art { height: 100%; }
 .detail__top .art .dish { width: 330px; top: 58%; }
 .detail__top .round { position: absolute; top: max(var(--sp-3), env(safe-area-inset-top)); left: var(--sp-3); }
 .detail__top .round + .round { left: auto; right: var(--sp-3); }
 .detail__body { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--gutter) var(--sp-5); }
-.detail h1 { font-size: var(--fs-xxl); letter-spacing: -0.02em; text-wrap: balance; word-break: auto-phrase; }
+.detail h1 { font-size: var(--fs-xxl); letter-spacing: -0.02em; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; } /* 店名は空白で折る */
 .menu { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
 .menu li p:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-xl); line-height: 1.4; }
 .detail blockquote { margin: var(--sp-2) 0; padding: var(--sp-4); border-radius: 20px 20px 20px 4px; background: var(--c-fill); }

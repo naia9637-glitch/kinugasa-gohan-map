@@ -1,6 +1,8 @@
 /* empty.css — 空のとき */
 .empty { display: grid; justify-items: center; align-content: center; gap: var(--sp-2); padding: var(--sp-5) var(--gutter); text-align: center; }
 .empty .dish { width: 190px; margin-bottom: var(--sp-3); }
-.empty h2 { font-size: var(--fs-xl); }
+.sheet .empty { padding-top: 0; }
+.sheet .empty .dish { width: 84px; margin: 0; }
+.empty h2 { font-size: var(--fs-xl); text-wrap: balance; word-break: auto-phrase; }
 .empty .stack { width: 100%; max-width: 320px; margin-top: var(--sp-3); }
 .warn { font-size: var(--fs-sm); padding: 0 var(--gutter); }

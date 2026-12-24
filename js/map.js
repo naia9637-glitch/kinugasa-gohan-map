@@ -8,7 +8,7 @@
 //   attachTo(element)                 地図をその要素の中へ動かす（地図は1つを使い回す）
 //   focus({lat,lng}, zoom) / setActive(id) / showUserLocation()
 
-import { createShopPin, createClusterPin, createCampusPin, createUserPin, createRingLabel, setCampusOffset } from './ui/pin.js';
+import { createShopPin, createClusterPin, createCampusPin, createUserPin, createRingLabel, setCampusOffset, setPinShift } from './ui/pin.js';
 import { CAMPUS_PIN, CAMPUS_PIN_OFFSET, CAMPUS_LABEL_MIN_ZOOM } from './campus.js';
 
 let map = null;
@@ -167,7 +167,7 @@ export function setMarkers(shops, pinOf) {
     const el = createShopPin({ shop, ...p });
     const marker = new AdvancedMarker({ map: null, position: { lat: shop.lat, lng: shop.lng }, title: shop.name, content: el });
     marker.addListener('click', () => pinClickCb(shop.id));
-    const width = 48 + [...p.label].reduce((n, c) => n + (c > '\u007f' ? 14 : 9), 0);
+    const width = 50 + Math.min(140, [...p.label].reduce((n, c) => n + (c > '\u007f' ? 14 : 9), 0));
     markers.set(shop.id, { id: shop.id, marker, el, shop, closed: p.closed, iconName: p.iconName, width });
   });
   visibleIds = new Set(markers.keys());
@@ -184,7 +184,7 @@ export function setActive(id) {
   activeId = id;
   markers.forEach(({ el, marker, closed }, key) => {
     el.classList.toggle('pin--active', key === id);
-    marker.zIndex = key === id ? 999 : closed ? 2 : 3;
+    marker.zIndex = key === id ? 1002 : closed ? 2 : 3;
   });
   layoutPins();
 }
@@ -194,7 +194,9 @@ export function setActive(id) {
 // ・値段の文字は、大学に近い開いている店から順に、ほかのピンと重ならないものだけ出す。
 // 並べ直すのは、拡大率が0.5変わるごとと、止まったとき（idle）だけ。動くたびに変えると、ちらつくため。
 const CLUSTER_PX = 54;        // これより近いピンをまとめる
-const CLUSTER_MAX_ZOOM = 18;  // この拡大率からは、まとめない
+const CLUSTER_MAX_ZOOM = 17.5; // この拡大率からは、まとめない。重なる店は上下にずらして全部見せる
+const CLOSED_LABEL_ZOOM = 16.5; // この拡大率からは、閉まっている店も値段を出す
+const ROW_PX = 42;             // ずらす1段の高さ
 const PIN_R = 20;             // 絵だけのピンの半分の大きさ（px）
 const CLOSED_R = 15;          // 閉まっている店のピン
 let visibleIds = new Set();
@@ -239,6 +241,8 @@ function layoutPins(force = false) {
   next.forEach((g, k) => { if (!clusters.has(k)) clusters.set(k, createCluster(g)); });
 
   // 値段の文字
+  mapEl.classList.toggle('gmap--far', zoom < CAMPUS_LABEL_MIN_ZOOM);
+  const spread = zoom >= CLUSTER_MAX_ZOOM;
   const campus = px(CAMPUS_PIN);
   const boxes = [{ x: campus.x, y: campus.y - 24, w: 36, h: 24 }];
   const spots = groups.map((g) => {
@@ -246,11 +250,19 @@ function layoutPins(force = false) {
     return { m: g[0], x: g[0].x, y: g[0].y, w: r, h: r };
   });
   const hit = (a, b) => Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < a.h + b.h;
-  groups.filter((g) => g.length === 1).forEach(([m]) => {
-    const box = { x: m.x, y: m.y, w: m.width / 2, h: PIN_R };
-    const free = !m.closed && !boxes.some((b) => hit(box, b)) && !spots.some((o) => o.m !== m && hit(box, o));
+  const alone = groups.filter((g) => g.length === 1).map((g) => g[0]).sort((a, b) => (b.id === activeId) - (a.id === activeId));
+  alone.forEach((m) => {
+    const at = (row) => ({ x: m.x, y: m.y + row * ROW_PX, w: m.width / 2, h: PIN_R });
+    const fits = (box) => !boxes.some((b) => hit(box, b)) && (spread || !spots.some((o) => o.m !== m && hit(box, o)));
+    let row = 0;
+    let free = !m.closed || zoom >= CLOSED_LABEL_ZOOM;
+    if (m.id !== activeId && free) {
+      row = (spread ? [0, -1, 1, -2, 2, -3, 3] : [0]).find((n) => fits(at(n)));
+      free = row !== undefined;
+    }
     m.el.classList.toggle('pin--label', free);
-    if (free) boxes.push(box);
+    setPinShift(m.el, (row || 0) * ROW_PX);
+    if (free) boxes.push(at(row));
   });
 }
 
@@ -265,7 +277,7 @@ function createCluster(group) {
   marker.addListener('click', () => {
     const mid = (k) => group.reduce((n, m) => n + m.shop[k], 0) / group.length;
     map.panTo({ lat: mid('lat'), lng: mid('lng') });
-    map.setZoom(Math.min(CLUSTER_MAX_ZOOM, Math.round(map.getZoom() ?? 16) + 1));
+    map.setZoom(Math.min(18, Math.round(map.getZoom() ?? 16) + 1));
   });
   return marker;
 }

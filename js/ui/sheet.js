@@ -35,7 +35,7 @@ export function createSheet(el, { onSettle } = {}) {
     if (!onGrip || e.target.closest('a, button:not([data-sheet-toggle]), input')) return;
     if (e.button !== undefined && e.button !== 0) return;
     const start = offsets()[state];
-    drag = { startY: e.clientY, start, lastY: e.clientY, lastT: e.timeStamp, v: 0, moved: false };
+    drag = { startY: e.clientY, start, lastY: e.clientY, lastT: e.timeStamp, v: 0, moved: false, toggle: !!e.target.closest('[data-sheet-toggle]') };
     el.setPointerCapture?.(e.pointerId);
     el.classList.add('is-dragging');
   });
@@ -59,7 +59,8 @@ export function createSheet(el, { onSettle } = {}) {
     el.classList.remove('is-dragging');
     if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
     if (!d.moved) {
-      if (e.target.closest?.('[data-sheet-toggle]')) setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'half', { notify: true });
+      // つかんだ時点で決める（指を離したときの e.target は、つかんでいるシート全体になるため）
+      if (e.type === 'pointerup' && (d.toggle || state === 'peek')) setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'half', { notify: true });
       else setState(state);
       return;
     }

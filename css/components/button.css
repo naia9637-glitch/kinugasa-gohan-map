@@ -21,4 +21,4 @@
 /* 徒歩の起点（大学から ⇄ 今いる所から） */
 .originbtn { display: inline-flex; align-items: center; justify-self: start; gap: 5px; min-height: var(--tap); padding: 0 14px 0 11px; border-radius: var(--r-press); background: var(--c-fill); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; }
 .originbtn.is-on { background: var(--c-user); color: var(--c-bg); }
-.originbtn--float { position: absolute; left: 50%; top: max(var(--sp-3), env(safe-area-inset-top)); translate: -50% 0; background: var(--c-bg); }
+.iconbtn:focus-visible { border-radius: var(--r-field); outline-offset: -4px; }

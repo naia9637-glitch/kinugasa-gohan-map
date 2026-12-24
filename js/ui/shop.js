@@ -21,7 +21,7 @@ export function shopMeta(shop, info) {
 export function pickLine(shop) {
   const p = shop.picks[0];
   if (!p) return shop.genre ? esc(shop.genre) : '';
-  return `${esc(p.item)}${p.price !== null ? ` <span class="price">${esc(STR.yen(p.price))}</span>` : ''}`;
+  return `<span class="row__item">${esc(p.item)}</span>${p.price !== null ? `<span class="price">${esc(STR.yen(p.price))}</span>` : ''}`;
 }
 
 /** 写真があるときだけ出す。無いときは場所も取らない */

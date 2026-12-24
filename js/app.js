@@ -44,7 +44,7 @@ import {
   topbarTemplate, badgeTemplate, quickChipsTemplate, controlsTemplate, loadingTemplate, fallbackTemplate,
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
-import { showToast, hideToast } from './ui/toast.js';
+import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
 // ---------- 準備 ----------
@@ -155,6 +155,7 @@ function enterRoute(route) {
     S.setWelcome({ step: 0, answers: {} });
   }
   if (st.dialog) S.setDialog(null);
+  if (from) hideStaleToast();
   if (from?.name === 'post' && route.name !== 'post') { postDone = ''; postErrors = []; }
   if (TAB_ROUTES.has(route.name)) lastTabName = route.name;
   prevRoute = route;
@@ -552,7 +553,7 @@ function pinOf(shop) {
   const closed = openState(shop, now) === 'closed';
   const price = shopPrice(shop);
   return {
-    label: closed ? STR.map.pinClosed : (price === null ? shop.name : shop.picks[0]?.price != null ? STR.yen(price) : STR.detail.budgetText(price)),
+    label: (price === null ? shop.name : shop.picks[0]?.price != null ? STR.yen(price) : STR.detail.budgetText(price)),
     iconName: dishOf(shop),
     closed,
   };
@@ -814,6 +815,8 @@ const handlers = {
       if (step + 1 >= QUESTIONS.length) {
         const profile = profileFromAnswers(next);
         if (profile) S.setProfile(profile);
+        // 履歴の「診断」を「結果」に置きかえる（あとで戻ったときに、1問目からやり直しにならない）
+        if (profile) { replaceRoute('#type'); return; }
       }
       S.setWelcome({ step: step + 1 });
       requestAnimationFrame(() => (document.getElementById('welcome-q') || els.page.querySelector('h1'))?.focus({ preventScroll: true }));
