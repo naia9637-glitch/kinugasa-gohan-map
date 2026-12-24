@@ -65,7 +65,8 @@ function styleFromGenre(genre) {
   return g ? 'その他' : '';
 }
 
-function normalizeShop(s) {
+/** 書かれた値をそろえる（投稿で足した新しいお店にも使う） */
+export function normalizeShop(s) {
   const lat = Number(s.lat);
   const lng = Number(s.lng);
   const meters = distanceMeters(CAMPUS, { lat, lng });
@@ -88,10 +89,18 @@ function normalizeShop(s) {
     picks: (Array.isArray(s.picks) ? s.picks : [])
       .filter((p) => p && String(p.item || '').trim())
       .slice(0, 2)
-      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim() })),
+      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim(), credit: p.credit || null })),
     distance: meters,
     walkMin: walkMinutes(meters),
   };
+}
+
+/** 徒歩を origin から計算し直す（null なら大学から） */
+export function withOrigin(shops, origin) {
+  return shops.map((s) => {
+    const meters = distanceMeters(origin || CAMPUS, s);
+    return { ...s, distance: meters, walkMin: walkMinutes(meters) };
+  });
 }
 
 /** ピンや一覧に出す値段：推しの1品目の値段、無ければ予算 */

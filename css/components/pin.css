@@ -9,9 +9,9 @@
 
 .ring-label { padding: 2px 9px; border-radius: 99px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap; transform: translateY(50%); }
 
-/* 衣笠キャンパス：札の右下の角が、地点から --off-x / --off-y の位置に来る */
+/* 衣笠キャンパス：札の下の三角の先が、地点から --off-x / --off-y の位置に来る */
 .campus-pin { position: relative; width: 0; height: 0; }
-.campus-pin__tag { position: absolute; right: calc(var(--off-x, 20px) * -1); bottom: calc(var(--off-y, 6px) * -1); padding: 5px 9px; border-radius: 12px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; }
+.campus-pin__tag { position: absolute; left: var(--off-x, 0px); bottom: calc(6px - var(--off-y, 0px)); transform: translateX(-50%); padding: 5px 9px; border-radius: 12px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; }
 .campus-pin__tag::after { content: ""; position: absolute; bottom: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--c-ink); }
 .campus-pin__dot { display: none; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-ink); }
 .campus-pin--small .campus-pin__tag { display: none; }

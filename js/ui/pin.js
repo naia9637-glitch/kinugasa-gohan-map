@@ -10,7 +10,7 @@ export function createShopPin({ shop, label, closed, iconName }) {
   </div>`);
 }
 
-/** offset: { x, y } 札の右下の角が、地点から右へ x、下へ y の位置に来る */
+/** offset: { x, y } 札の下の三角の先が、地点から右へ x、下へ y の位置に来る */
 export function createCampusPin({ label, offset }) {
   const el = toElement(`<div class="campus-pin" aria-label="${esc(label.join(''))}" role="img">
     <span class="campus-pin__tag">${lines(label)}</span>

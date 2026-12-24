@@ -35,3 +35,8 @@ export function saveButton(shop, saved, { extra = '' } = {}) {
   return `<button type="button" class="iconbtn savebtn ${saved ? 'is-saved' : ''} ${extra}" data-action="toggle-save" data-id="${esc(shop.id)}"
     data-longpress="pick-list" aria-pressed="${saved}" aria-label="${esc(`${shop.name}：${label}`)}">${icon('bookmark', saved ? 'icon--filled' : '')}<span>${esc(saved ? STR.detail.saved : STR.detail.save)}</span></button>`;
 }
+
+/** 徒歩の起点の切り替え（大学から ⇄ 今いる所から） */
+export function originButton(fromHere, extra = '', text = fromHere ? C.fromHere : C.fromCampus) {
+  return `<button type="button" class="originbtn ${fromHere ? 'is-on' : ''} ${extra}" data-action="toggle-origin" aria-pressed="${fromHere}" aria-label="${esc(C.originLabel(fromHere))}">${icon('locate', 'icon--sm')}${esc(text)}</button>`;
+}

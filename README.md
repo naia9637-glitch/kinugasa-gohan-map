@@ -8,7 +8,7 @@ Webデザイン基礎(A) 12班の制作物です。立命館大学 衣笠キャ�
 - マップ、しぼりこみ、「行きたい」「行った」とリスト、タイプ診断（5問・16タイプ）、「どっち派？」、月のまとめ、お店の投稿があります。
 - 記録はすべて**その端末の中（localStorage）**にだけ置きます。アカウント、サーバー、外部への送信はありません。
 - フレームワークなしの静的サイト（HTML／CSS／素の JavaScript）。ビルドはいりません。GitHub Pages にそのまま置けば動きます。
-- 料理の絵（12品）を持っているので、写真が1枚も無くても動きます。写真はお店ごとにあとから足せます（「写真を足す」）。
+- 料理の絵（22品）を持っているので、写真が1枚も無くても動きます。写真はお店ごとにあとから足せます（「写真を足す」）。
 
 ---
 
@@ -51,7 +51,7 @@ python -m http.server 8000
 | `#compare` | どっち派？（好みを育てる） |
 | `#me` | わたし |
 | `#month` | 月まとめカード |
-| `#post` | お店とご飯を投稿する（先輩向け） |
+| `#post` | 食べたものを投稿する |
 
 ### 手元で地図を確かめる（一時的に localhost を許可する）
 
@@ -141,8 +141,17 @@ python -m http.server 8000
 
 - 1文字目は主役の素材（`g`＝肉、`a`＝魚・野菜）、2文字目は味の出どころ（`b`＝関西・京都に来て出会う味、`t`＝地元でも食べてきた味）。
 - **空の項目（`""`・書かない）は、詳細ページで行ごと出ません。** どの項目も無くても動きます。
-- 徒歩何分は、キャンパスからの直線距離 × 1.3 ÷ 分速80m で自動計算します。
-- キャンパスの位置は `js/campus.js` の `CAMPUS`（北緯35度02分02.9秒・東経135度43分28.7秒）です。
+- 徒歩何分は、直線距離 × 1.3 ÷ 分速80m で自動計算します。起点は、はじめは大学（`js/campus.js` の `CAMPUS`、存心館のあたり）です。
+- 「大学から」のボタンを押すと、今いる所からの徒歩に変わります。位置を聞くのは押したときだけで、端末にも残しません。大学から4km（`HERE_MAX_M`）より遠いときは、大学からのままです。
+- 「ここ行く」は出発地を決めずに Googleマップを開くので、その人の今いる所からの道になります。
+
+### 今入っているお店の調べ方（2026年12月）
+
+- 78軒。食べログに載っているお店のうち、最近の口コミがあるか、公式サイトで営業を確かめられたお店だけです。閉店・休業中のお店は入れていません。
+- 値段は、チェーンの公式サイト、食べログの口コミ・メニューなどで見つけた数字の**中央値**です。どこでいくらと書かれていたかは `data/price-check.json` にあります（画面では使いません）。
+- 2024年までの値段しか見つからなかった品は、値段を入れていません。値段が無いお店の `budget` は、口コミの「使った金額」の帯から決めた目安です。
+- 2つ以上の出どころで比べられたのは12軒です。残りは1つだけなので、行ったときに違っていたら直してください。
+- `comment` は調べて分かったことだけを書いています。**実際に食べた人の感想ではない**ので、`by` は空です。先輩の投稿が来たら入れ替えてください。
 
 ### `openHours` の書き方
 
@@ -157,18 +166,24 @@ python -m http.server 8000
 
 ### 写真を足す
 
-写真が無いお店には、品名に合う料理の絵が出ます。写真があるお店は、写真に替わります。
+写真が無いお店には、品名に合う料理の絵が出ます。写真があるお店は、写真に替わります。自分で撮った写真か、自由に使える条件の写真だけを入れてください（食べログ・Instagram・Googleマップの写真は使えません）。
 
-1. 写真を `assets/dishes/` に置く。**推奨：WebP、正方形、800px。**
+1. 写真を `assets/dishes/` に置く。**推奨：JPEG か WebP、正方形、800px、100KBくらい。**
 2. `shops.json` のその品の `picks[].image` にパスを書く。
    ```json
    { "item": "衣笠丼", "price": 800, "note": "…", "image": "assets/dishes/kinugasa-don.webp" }
    ```
+3. 人が撮った写真を借りたときは、`picks[].credit` に撮った人と条件を書く。お店のページに出ます。
+   ```json
+   "credit": { "by": "撮った人", "license": "CC BY 4.0", "url": "写真のページ", "note": "同じチェーンの別の店の写真" }
+   ```
+
+今ある5枚は Wikimedia Commons の写真を正方形に切り抜いたものです。
 
 ### 料理の絵（assets/dishes.svg）
 
 - 真上から見た料理の絵が、`<symbol id="dish-名前">` で1品ずつ入っています。
-- どの絵を出すかは `js/dishes.js` で決めます。品名に「うどん」「カレー」などがあればその絵、無ければお店の `style` の絵です。下に敷く色も同じファイルの `DISH_TONE` です。
+- どの絵を出すかは `js/dishes.js` で決めます。品名に「うどん」「カレー」などがあればその絵、無ければお店の `genre`、`style` の順に決めます。下に敷く色も同じファイルの `DISH_TONE` です。
 - 絵を足すときは、`dishes.svg` に `<symbol>` を足し、`dishes.js` に名前と当てはまる言葉を足します。
 
 ### おすすめの点数の重みを変える
@@ -197,7 +212,8 @@ python -m http.server 8000
 | `kinugasa-gohan:profile` | はじめの5問の結果（タイプ・予算の上限） |
 | `kinugasa-gohan:prefs` | 「どっち派？」で育った好みの点（GA／BT／SW／CR、それぞれ ±10 まで） |
 | `kinugasa-gohan:meta` | 帯を出したか、前の日のおすすめ など |
-| `kinugasa-gohan:post-draft` | 投稿の書きかけ |
+| `kinugasa-gohan:post-draft` | 投稿の書きかけ（イニシャルと回生は、次のために残す） |
+| `kinugasa-gohan:posts` | 自分の投稿（小さくした写真も） |
 
 **消し方**
 
@@ -205,47 +221,43 @@ python -m http.server 8000
 - ブラウザで：開発者ツール →「Application」（アプリケーション）→「Local Storage」→ サイトのアドレス → `kinugasa-gohan:` で始まるキーを消す。
 - プライベートモードなどで保存できない端末でも、画面は動きます（その場合は「記録を残せませんでした」と出ます）。
 
-### お店とご飯を投稿する（先輩向け）
+### 食べたものを投稿する
 
-「わたし」→「お店とご飯を投稿する」、または「今日」の一番下のリンクから開きます（`#post`）。
+メニューの「投稿」か、お店のページの「ここで食べたものを投稿」から開きます（`#post`）。GitHub のアカウントはいりません。
 
-- 店名、推しのご飯と値段、ひとこと、種類、味のグループ、Googleマップのリンク、営業時間などを入れると、その場で `shops.json` の1件分（JSON）ができます。Googleマップのリンクに `@35.03,135.72` のような緯度・経度があれば、自動で読み取ります。
-- **店名を入れると、Googleマップのリンクが自動で入ります。**
-  - いつでも：店名＋「京都市北区 衣笠」の Googleマップ検索のリンクを作ります（API は使わないので、お金はかかりません）。
-  - Places API（New）が使えるとき（公開サイトで、キーに Places API が許可されているとき）：2文字目から、**衣笠キャンパスのまわり（南北・東西それぞれ約4km）だけ**の候補を最大5件出します。選ぶと、その店のリンク・緯度・経度・住所が入ります。打ち終わってから0.4秒待って探すので、1文字ごとには呼びません。候補を選んだときだけ、緯度・経度と住所を1回取ります（いちばん安い Essentials の項目だけ）。
-  - 間違っていることもあるので、「Googleマップで確かめる」で開いて確かめてください。違うときは、リンク欄を正しい共有リンクに貼り替えれば、そちらが使われます（自分で貼ったリンクは、店名を変えても上書きしません）。「選び直す」で候補からやり直せます。
-  - 範囲や待ち時間は `js/places.js` の `SEARCH_AREA`・`SEARCH_DELAY_MS` で変えられます。Places API が使えないとき（手元・API が無効など）は、自動で検索リンクだけになり、地図などには影響しません。
-- **サーバーは使いません。アプリが勝手に送ることもありません。** 班に届ける方法は、押した人が次の3つから選びます。
-  1. **コピー**：JSON をコピーして、班の LINE などに貼る。
-  2. **ファイルで保存**：`post-日付-xxxxx.json` を保存して、班に渡す。
-  3. **GitHub の Issue で送る**：このリポジトリの「New issue」の画面が、題名と本文が入った状態で開く。送るのは GitHub の画面で本人が押したとき（GitHub のアカウントが必要）。
-- 届いたら、班で内容を確かめ、`shops.json` に貼って `id` を整えてから push してください。写真は投稿できないので、写真があるときは直接受け取り、「写真を足す」の手順で入れてください。
-- 書きかけは端末に残ります（`kinugasa-gohan:post-draft`）。「入力を消す」で消せます。
+1. 店名をちょっと入れると、リストのお店が候補に出る。選ぶと、場所・おすすめの品・値段が入る。
+2. 写真を選ぶと、端末の中で長い辺900px・120KB以下の JPEG に縮める（`js/photo.js`）。写真は PNG だと何倍も重くなるので JPEG にしている。撮影場所などの情報も消える。
+3. **イニシャル（英字2文字）と回生は必須。** 2マスに1文字ずつで、次からは入ったまま。
+4. 「投稿する」を押すと、その端末のお店のページにすぐ出る。
+
+- リストに無いお店は「今このお店にいる」か Googleマップのリンクで場所を入れると、地図にも出ます。Places API（New）が使えるときは、衣笠のまわりのお店が候補に出ます（リストに無い店名のときだけ探します）。
+- **投稿は、その端末にだけ残ります。サーバーは使わず、勝手に送ることもありません。** みんなのページにのせる流れは次のとおりです。
+  1. 投稿した人が「画像で送る」で、写真と文字が入った1枚の画像を班に送る。
+  2. 班の人が `shops.json` に足して push する。写真は「写真を足す」の手順。「サイトに足す人むけの文字」を開くと、`shops.json` に貼る形をコピーできる。
 
 ### 衣笠キャンパスのピンの位置を合わせる
 
-キャンパスのピン（墨色の札「衣笠キャンパス」）は、地図にもとからある「立命館大学」の文字に**少しだけ重なる**ように置きます。地図の文字を消さないように、ピンの `collisionBehavior` は `REQUIRED`（何も指定しないときと同じ）にしています。
+キャンパスのピン（黒い札「衣笠キャンパス」）は、立命館大学の中央（存心館のあたり）を指します。地図の文字を消さないように、ピンの `collisionBehavior` は `REQUIRED`（何も指定しないときと同じ）にしています。
 
 位置は `js/campus.js` の定数で決まります。
 
 | 定数 | 意味 |
 |---|---|
-| `CAMPUS` | 徒歩の計算の起点。変えない |
-| `CAMPUS_PIN` | ピンを置く緯度・経度（最初は `CAMPUS` と同じ） |
-| `CAMPUS_PIN_OFFSET` | 札をずらす量（px）。札の右下の角が、地点から右へ `x`、下へ `y` の位置に来る（最初は `{ x: 20, y: 6 }`） |
+| `CAMPUS` | 徒歩の計算の起点と、地図の輪の中心（存心館のあたり） |
+| `CAMPUS_PIN` | ピンを置く緯度・経度。`CAMPUS` と同じにしておく |
+| `CAMPUS_PIN_OFFSET` | 札をずらす量（px）。札の下の三角の先が、地点から右へ `x`、下へ `y` の位置に来る（最初は `{ x: 0, y: 0 }`） |
 | `CAMPUS_LABEL_MIN_ZOOM` | この拡大率（15）より引いたら、札をやめて小さな丸にする |
 
 **合わせ方**（手元ではキーが使えないので、公開サイトで行います）
 
 1. 公開サイトに `?pinedit=1` を付けて開く：`https://naia9637-glitch.github.io/kinugasa-gohan-map/?pinedit=1#map`
 2. 地図を拡大して、キャンパスのピンを指（マウス）で動かす。札は、画面の下の箱の矢印で 2px ずつずらせる。
-   目安：札を「立命館大学」の文字の少し左上に置き、札の右下の角が学校の印と「立」の字に軽くかかるようにする。「立命館大学」の文字は読める程度に残す。
 3. 「コピー」を押すと、次のような2行がコピーされる。
    ```js
-   export const CAMPUS_PIN = { lat: 35.034139, lng: 135.724639 };
-   export const CAMPUS_PIN_OFFSET = { x: 20, y: 6 };
+   export const CAMPUS_PIN = { lat: 35.033280, lng: 135.724140 };
+   export const CAMPUS_PIN_OFFSET = { x: 0, y: 0 };
    ```
-4. `js/campus.js` の同じ2行と入れ替えて、commit・push する。
+4. `js/campus.js` の同じ2行と入れ替え、`CAMPUS` も同じ緯度・経度にして、commit・push する。
 
 **学校の名前の文字が地図に出ているか確かめる（Map ID のスタイル）**
 
@@ -278,46 +290,21 @@ python -m http.server 8000
 
 ---
 
-## 3. Map ID を作り、地図の色を落とす
+## 3. Map ID を作り、地図のスタイルを付ける
 
-ピン（`AdvancedMarkerElement`）を使うには Map ID が必要です。Map ID が空だと Google の見本の ID（`DEMO_MAP_ID`）で動きますが、色は落ちません。
+ピン（`AdvancedMarkerElement`）を使うには Map ID が必要です。Map ID が空だと Google の見本の ID（`DEMO_MAP_ID`）で動きますが、下のスタイルは効きません。
 
 1. 「Google Maps Platform」→「マップ管理」（Map management）→「マップ ID を作成」。
    - 名前：`kinugasa-gohan`
    - 地図の種類：**JavaScript**、**ベクター**
 2. 「Google Maps Platform」→「マップのスタイル」（Map styles）→「スタイルを作成」。
 3. 「JSON」タブを開き、下の JSON を貼って「カスタマイズ」→「保存」（名前：`kinugasa-gohan-quiet`）。
-   地図の色を落として、このサイトの生成りの地とピンの色が目立つようにし、飲食店・お店・宿などの Google のアイコンを消して、このサイトのピンと混ざらないようにしています。
-
-| 対象（id） | 色・設定 |
-|---|---|
-| 地図の地（backgroundColor / natural.land） | `#ECE9E3` |
-| 市街地（infrastructure.urbanArea） | `#E7E3DC` |
-| 建物（infrastructure.building） | `#E1DDD5`、縁 `#D6D1C8` |
-| 公園（pointOfInterest.recreation.park） | `#DCDDD2` |
-| 水（natural.water） | `#CED6D8` |
-| 道路（infrastructure.roadNetwork.road） | `#FFFFFF`、縁 `#D9D4CC` |
-| 大きな道路（road.arterial / road.highway） | `#F7F5F1`、縁 `#CFC9BF` |
-| 線路（infrastructure.railwayTrack） | `#D2CDC4` |
-| 文字 | `#66625B`、ふち `#F4F2EE` |
-| 施設のアイコン（pointOfInterest） | 灰色 `#B9B4AB` |
-| 飲食・買い物・サービス・宿・娯楽のアイコン | 非表示 |
+   色は Google の普通の地図のままです。飲食店・お店・宿などの Google のアイコンだけを消して、このサイトのピンと混ざらないようにしています。名前に quiet が残っていますが、色は落としていません。
 
 ```json
 {
   "variant": "light",
-  "backgroundColor": "#ECE9E3",
   "styles": [
-    { "id": "natural.land", "geometry": { "fillColor": "#ECE9E3" } },
-    { "id": "infrastructure.urbanArea", "geometry": { "fillColor": "#E7E3DC" } },
-    { "id": "infrastructure.building", "geometry": { "fillColor": "#E1DDD5", "strokeColor": "#D6D1C8" } },
-    { "id": "pointOfInterest.recreation.park", "geometry": { "fillColor": "#DCDDD2" } },
-    { "id": "natural.water", "geometry": { "fillColor": "#CED6D8" }, "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE" } },
-    { "id": "infrastructure.roadNetwork.road", "geometry": { "fillColor": "#FFFFFF", "strokeColor": "#D9D4CC" }, "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE" } },
-    { "id": "infrastructure.roadNetwork.road.arterial", "geometry": { "fillColor": "#F7F5F1", "strokeColor": "#CFC9BF" } },
-    { "id": "infrastructure.roadNetwork.road.highway", "geometry": { "fillColor": "#F7F5F1", "strokeColor": "#CFC9BF" } },
-    { "id": "infrastructure.railwayTrack", "geometry": { "fillColor": "#D2CDC4" } },
-    { "id": "pointOfInterest", "label": { "textFillColor": "#66625B", "textStrokeColor": "#F4F2EE", "pinFillColor": "#B9B4AB", "pinGlyphColor": "#FFFFFF", "pinOutlineColor": "#B9B4AB" } },
     { "id": "pointOfInterest.foodAndDrink", "label": { "visible": false } },
     { "id": "pointOfInterest.retail", "label": { "visible": false } },
     { "id": "pointOfInterest.service", "label": { "visible": false } },
@@ -443,7 +430,8 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 | アイコン | `assets/icons.svg`（同じ id のまま描き直せば全部変わる。起動時に読み込んでページの中に入れて使う） |
 | キャンパスのピンの位置 | `js/campus.js` |
 | 地図まわり | `js/map.js`、ピンの HTML は `js/ui/pin.js`、見た目は `css/components/pin.css` |
-| 投稿の送り先（GitHub の Issue） | `js/post.js` の `POST_ISSUE_URL` |
+| 投稿の項目・回生の選択肢 | `js/post.js`（画面は `js/ui/post.js`） |
+| 投稿の写真の大きさ | `js/photo.js` の `MAX_EDGE`・`MAX_BYTES` |
 
 決まり：
 
@@ -489,12 +477,13 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 index.html
 config.example.json    config.json のひな形（値は空）。config.json はリポジトリに入れない
 .github/workflows/deploy.yml  Secrets から config.json を作って GitHub Pages に公開する
-shops.json             本番の店データ（最初は []）
+shops.json             本番の店データ
+data/price-check.json  値段の出どころと中央値（画面では使わない）
 data/types.json        16タイプ（コード・名前・料理・キャッチ・説明）
 data/meanings.json     4つの軸の意味
 test/shops.sample.json 動作確認用の架空の店（?sample=1 のときだけ読む）
 assets/icons.svg       アイコンのスプライト
-assets/dishes.svg      料理の絵（12品）
+assets/dishes.svg      料理の絵（22品）
 assets/dishes/         料理の写真を置く場所（picks[].image にパスを書く）
 css/tokens.css         見た目の値（CSS変数）だけ
 css/base.css           リセットと土台・色の面（tone--*）
@@ -511,8 +500,9 @@ js/recommend.js        お店が出る順番の点数（重みは先頭の WEIGH
 js/quiz.js             タイプ診断の5問と、答えからタイプを決める計算
 js/compare.js          どっち派？の問題の作り方と、好みの点の足し方
 js/stats.js            わたし・月まとめの数字
-js/post.js             投稿の JSON・Googleマップのリンクの読み取り・Issue の URL
-js/places.js           店名から Googleマップの候補・リンクを作る（Places API。使えないときは検索リンク）
+js/post.js             投稿の中身・必須の確認・お店への重ね合わせ・Googleマップのリンクの読み取り（DOMを触らない）
+js/photo.js            投稿の写真を端末の中で小さくする
+js/places.js           リストに無いお店を Googleマップから探す（Places API）
 js/map.js              Googleマップまわりだけ
 js/actions.js          data-action を app.js の handlers につなぐ
 js/tabs.js             メニューバーのタブの配列

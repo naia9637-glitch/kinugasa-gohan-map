@@ -2,7 +2,7 @@
    data-view="map" … 地図を全面に出す ／ "page" … ページを出す
    data-chrome="bare" … メニューを出さない（途中で抜けると入力が無駄になる画面だけ） */
 .app { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
-.app__main { position: relative; min-height: 0; overflow: hidden; grid-row: 1; }
+.app__main { position: relative; min-height: 0; overflow: hidden; overflow: clip; grid-row: 1; } /* clip：入力欄を選んだときに、枠ごと動くのを防ぐ */
 .tabbar { grid-row: 2; z-index: 10; }
 .app[data-chrome="bare"] .tabbar { display: none; }
 .app__page { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }

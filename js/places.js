@@ -2,9 +2,8 @@
 //
 // ・Places API（New）の「オートコンプリート」で、衣笠のまわりの店だけを候補に出す。
 //   候補を選んだときだけ、その場所の緯度・経度と住所を1回だけ取る（料金の区分はいちばん安い Essentials）。
-// ・Places API が使えないとき（キーが空・API が有効でないなど）は、APIを使わずに
-//   「店名＋衣笠」の Googleマップ検索のリンクを作る（お金はかからない）。
-// ・どちらも間違っている可能性があるので、画面ではリンクをあとから直せるようにしている。
+// ・使うのは、自分たちのリスト（shops.json）に無いお店のときだけ。
+// ・Places API が使えないときは候補を出さず、「今このお店にいる」かリンクで場所を入れてもらう。
 
 import { CAMPUS } from './campus.js';
 import { loadMapsScript, setPlacesBusy } from './map.js';
@@ -18,7 +17,6 @@ export const SEARCH_AREA = {
 };
 export const SEARCH_MIN_CHARS = 2;   // この文字数から探す
 export const SEARCH_DELAY_MS = 400;  // 打ち終わってから探すまでの待ち時間（呼び出しの回数を減らす）
-const AREA_WORDS = '京都市北区 衣笠';
 
 let lib = null;
 let broken = false;
@@ -83,14 +81,4 @@ export async function placeDetail(suggestion) {
   } finally {
     setPlacesBusy(false);
   }
-}
-
-/** その場所を指す Googleマップのリンク（APIは使わない） */
-export function placeUrl(name, placeId) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&query_place_id=${encodeURIComponent(placeId)}`;
-}
-
-/** 店名＋衣笠で検索する Googleマップのリンク（APIは使わない） */
-export function searchUrl(name) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${String(name).trim()} ${AREA_WORDS}`)}`;
 }

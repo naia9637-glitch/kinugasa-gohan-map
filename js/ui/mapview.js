@@ -1,5 +1,6 @@
 // ui/mapview.js — マップの画面の部品（検索・チップ・現在地・代わりの表示・シートの中身）
 import { esc, icon } from './dom.js';
+import { originButton } from './shop.js';
 import { STR } from '../strings.js';
 
 const M = STR.map;
@@ -58,11 +59,12 @@ export function peekTemplate({ count, open, walk, total }) {
 }
 
 /** シート「半分」「全部」：店の一覧 */
-export function listSheetTemplate({ count, sort, bodyHtml }) {
+export function listSheetTemplate({ count, sort, bodyHtml, fromHere }) {
   const next = sort === 'distance' ? 'price' : 'distance';
   return `<div class="sheetlist">
     <div class="sheetlist__head">
       <h2 class="sheetlist__title">${esc(M.listTitle(count))}</h2>
+      ${count ? originButton(fromHere) : ''}
       <button type="button" class="textbtn" data-action="sort" data-sort="${next}" aria-label="${esc(`${M.sortLabel}：${M.sorts[sort]}`)}">${esc(M.sorts[sort])}${icon('chevron-down', 'icon--sm')}</button>
     </div>
     ${bodyHtml}

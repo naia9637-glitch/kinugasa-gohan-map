@@ -7,16 +7,17 @@ import { TABS } from './tabs.js';
 import { FILTER_SECTIONS, QUICK_CHIPS, quickChipOn, countActive } from './filters.js';
 import { WITH, FOODS, askFilter } from './ask.js';
 import { dishOf, dishOfFood, toneOf } from './dishes.js';
-import { CAMPUS } from './campus.js';
+import { CAMPUS, HERE_MAX_M } from './campus.js';
 import {
   loadConfig, loadShops, loadTypes, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
-  jst, dayKey, weekKey, walkRadius,
+  jst, dayKey, weekKey, walkRadius, distanceMeters,
 } from './data.js';
 import { rankShops } from './recommend.js';
 import { QUESTIONS, profileFromAnswers } from './quiz.js';
 import { makePairs, applyChoice, COMPARE_ROUNDS } from './compare.js';
 import { balance, typeMayHaveChanged, meStats, lastRatings, monthSummary, visitsInMonth } from './stats.js';
-import { buildEntry, issueUrl } from './post.js';
+import { missingFields, makePost, entryJson, initialLetter, parseLatLng } from './post.js';
+import { shrinkPhoto } from './photo.js';
 import * as S from './state.js';
 import * as MapApi from './map.js';
 import { bindActions } from './actions.js';
@@ -33,8 +34,8 @@ import { questionTemplate, typeResultTemplate } from './ui/welcome.js';
 import { compareTemplate } from './ui/compare.js';
 import { meTemplate } from './ui/me.js';
 import { monthTemplate } from './ui/month.js';
-import { postTemplate, postOutputTemplate, postSuggestTemplate, postPlaceTemplate } from './ui/post.js';
-import { placesUsable, suggestPlaces, placeDetail, placeUrl, searchUrl, SEARCH_MIN_CHARS, SEARCH_DELAY_MS } from './places.js';
+import { postTemplate, postDoneTemplate, postSuggestTemplate, postPlaceTemplate } from './ui/post.js';
+import { placesUsable, suggestPlaces, placeDetail, SEARCH_MIN_CHARS, SEARCH_DELAY_MS } from './places.js';
 import { filterSheetTemplate } from './ui/filter.js';
 import { newListDialog, pickListDialog, pickShopDialog, pickShopRows, budgetDialog, resetDialog } from './ui/dialog.js';
 import { pineditTemplate, pineditValue } from './ui/pinedit.js';
@@ -43,8 +44,8 @@ import {
   topbarTemplate, badgeTemplate, quickChipsTemplate, controlsTemplate, loadingTemplate, fallbackTemplate,
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
-import { showToast } from './ui/toast.js';
-import { drawMonthCard, drawTypeCard, saveCanvas, shareCanvas } from './ui/share-image.js';
+import { showToast, hideToast } from './ui/toast.js';
+import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
 // ---------- 準備 ----------
 const params = new URLSearchParams(location.search);
@@ -154,6 +155,7 @@ function enterRoute(route) {
     S.setWelcome({ step: 0, answers: {} });
   }
   if (st.dialog) S.setDialog(null);
+  if (from?.name === 'post' && route.name !== 'post') { postDone = ''; postErrors = []; }
   if (TAB_ROUTES.has(route.name)) lastTabName = route.name;
   prevRoute = route;
   // 押した絵が、そのままお店の画面に広がる
@@ -242,7 +244,8 @@ function renderPick(state) {
       actions: [{ href: '#post', label: STR.pick.noneAction, primary: true }, { action: 'back', label: STR.pick.noneOther }],
     });
   return pickTemplate({
-    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(CAMPUS, x.shop) })),
+    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(x.shop) })),
+    fromHere: !!state.here,
     label: STR.pick.label(FOODS.find((f) => f.value === food)?.label, WITH.find((o) => o.value === w)?.label),
     emptyHtml,
   });
@@ -252,7 +255,7 @@ function renderMapSide(state) {
   // スマホではシートに、PC では左の一覧に出す
   const shops = visibleShops(state);
   return `<div class="page page--list">
-    ${listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops) })}
+    ${listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here })}
   </div>`;
 }
 
@@ -271,7 +274,7 @@ function renderSheet(state) {
       open: shops.filter((s) => openState(s, now) === 'open').length,
     });
   }
-  return listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops) });
+  return listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here });
 }
 
 function renderDetail(state) {
@@ -289,7 +292,8 @@ function renderDetail(state) {
     saved: state.saved.includes(shop.id),
     showMap: !isWide() && !!config.mapsApiKey && state.mapStatus !== 'unavailable',
     mapsUrl: MapApi.mapsSearchUrl(shop),
-    routeUrl: MapApi.directionsUrl(CAMPUS, shop),
+    routeUrl: MapApi.directionsUrl(shop),
+    fromHere: !!state.here,
     checkedAt: shop.checkedAt ? STR.checkedAt(shop.checkedAt) : '',
   });
 }
@@ -380,7 +384,15 @@ function monthDishes(state, now) {
 }
 
 function renderPost(state) {
-  return postTemplate({ draft: state.postDraft, built: buildEntry(state.postDraft), suggestHtml: postSuggestTemplate(postSuggest) });
+  const done = postDone && state.posts.find((p) => p.id === postDone);
+  if (done) {
+    const shop = state.shops.find((s) => s.mine?.some((p) => p.id === done.id));
+    return postDoneTemplate({ post: done, shopHref: shop ? `#shop=${encodeURIComponent(shop.id)}` : '', json: entryJson(done) });
+  }
+  return postTemplate({
+    draft: state.postDraft, shop: shopById(state, state.postDraft.shopId), photo: state.photo, photoBusy,
+    suggest: postSuggest, errors: postErrors, posts: [...state.posts].sort((a, b) => b.at - a.at),
+  });
 }
 
 // ---------- 描画 ----------
@@ -539,7 +551,7 @@ function pinOf(shop) {
   const closed = openState(shop, now) === 'closed';
   const price = shopPrice(shop);
   return {
-    label: closed ? STR.map.pinClosed : (price !== null ? STR.yen(price) : shop.name),
+    label: closed ? STR.map.pinClosed : (price === null ? shop.name : shop.picks[0]?.price != null ? STR.yen(price) : STR.detail.budgetText(price)),
     iconName: dishOf(shop),
     closed,
   };
@@ -549,7 +561,7 @@ function pinOf(shop) {
 function placeMap(state, wide) {
   if (!MapApi.isReady()) return;
   const route = state.route.name;
-  const key = `${state.shops.length}:${new Date().getHours()}`;
+  const key = `${state.shops.map((s) => s.id).join()}:${new Date().getHours()}`;
   if (key !== markersKey) { MapApi.setMarkers(state.shops, pinOf); markersKey = key; }
 
   if (route === 'shop' && !wide) {
@@ -652,17 +664,6 @@ async function copyText(text) {
   }
 }
 
-function downloadText(text, fileName) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
 function toggleArr(arr, v) { return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]; }
 
 // ---------- 操作 ----------
@@ -750,11 +751,12 @@ const handlers = {
   sort: ({ sort }) => S.setSort(sort),
   locate: async () => {
     showToast(STR.map.locating);
-    try {
-      await MapApi.showUserLocation();
-    } catch (err) {
-      showToast(err.code === 'denied' ? STR.map.locateDenied : err.code === 'unsupported' ? STR.map.locateUnsupported : STR.map.locateFailed);
-    }
+    await useHere();
+  },
+  'toggle-origin': async () => {
+    if (S.getState().here) { S.setHere(null); showToast(STR.map.hereOff); return; }
+    showToast(STR.map.locating);
+    await useHere({ move: false });
   },
 
   // しぼりこみ
@@ -852,48 +854,85 @@ const handlers = {
   'month-share': () => monthImage('share'),
 
   // 投稿
-  'post-choice': ({ field, value }) => {
-    const cur = S.getState().postDraft[field] || '';
-    S.updatePostDraft({ [field]: cur === value ? '' : value });
+  'post-for': ({ id }) => { pickPostShop(shopById(S.getState(), id)); location.hash = '#post'; },
+  'post-pick-shop': ({ id }) => pickPostShop(shopById(S.getState(), id)),
+  'post-shop-clear': () => {
+    resetSuggest();
+    S.updatePostDraft({ shopId: '', name: '', item: '', price: '' });
+    $('post-name')?.focus();
   },
-  'post-copy': async () => {
-    const built = buildEntry(S.getState().postDraft);
-    if (!built.ok) return;
-    showToast(await copyText(built.json) ? STR.post.copied : STR.post.copyFailed);
+  'post-pick-item': ({ index }) => {
+    const st = S.getState();
+    const p = shopById(st, st.postDraft.shopId)?.picks[Number(index)];
+    if (p) S.updatePostDraft({ item: p.item, price: p.price ?? '' });
   },
-  'post-download': () => {
-    const built = buildEntry(S.getState().postDraft);
-    if (!built.ok) return;
-    downloadText(`${built.json}\n`, `${built.entry.id}.json`);
-    showToast(STR.post.downloaded);
-  },
-  'post-issue': () => {
-    const built = buildEntry(S.getState().postDraft);
-    if (!built.ok) return;
-    window.open(issueUrl(STR.post.issueTitle(built.entry.name), STR.post.issueBody(built.json)), '_blank', 'noopener');
-  },
-  'post-clear': () => { postSuggest = { status: 'idle', items: [] }; S.clearPostDraft(); showToast(STR.post.cleared); },
   'post-pick-place': async ({ index }) => {
-    const s = postSuggest.items[Number(index)];
+    const s = postSuggest.places[Number(index)];
     if (!s) return;
     try {
       const d = await placeDetail(s);
-      postSuggest = { status: 'idle', items: [] };
-      S.updatePostDraft({ name: s.name, mapUrl: placeUrl(s.name, s.id), mapAuto: 'place', placeId: s.id, lat: d.lat, lng: d.lng, address: d.address });
-      refreshPostParts();
-      showToast(STR.post.placeChosen(s.name));
+      resetSuggest();
+      S.updatePostDraft({ name: s.name, lat: d.lat, lng: d.lng });
     } catch (err) {
       console.warn('places:', err?.message || err);
       showToast(STR.post.placeFailed);
     }
   },
-  'post-reset-place': () => {
-    const name = String(S.getState().postDraft.name || '').trim();
-    S.updatePostDraft({ mapUrl: name ? searchUrl(name) : '', mapAuto: name ? 'search' : '', lat: undefined, lng: undefined, address: '', placeId: '' });
-    $('post-name')?.focus();
-    if (name) onPostNameInput(name);
-    refreshPostParts();
+  'post-place-here': async () => {
+    showToast(STR.map.locating);
+    try {
+      const p = await MapApi.showUserLocation({ move: false });
+      S.updatePostDraft({ lat: p.lat, lng: p.lng });
+      showToast(STR.post.placeOk);
+    } catch (err) { showToast(locateError(err)); }
   },
+  'post-place-clear': () => S.updatePostDraft({ lat: undefined, lng: undefined, mapUrl: '' }),
+  'post-photo-clear': () => S.setPhoto(''),
+  'post-grade': ({ value }) => { postErrors = postErrors.filter((k) => k !== 'grade'); S.updatePostDraft({ grade: value }); },
+  'post-submit': () => {
+    const st = S.getState();
+    postErrors = missingFields(st.postDraft);
+    if (postErrors.length) {
+      S.updatePostDraft({});
+      const first = { name: 'post-name', item: 'post-item', initials: initialLetter(st.postDraft.i1) ? 'post-i2' : 'post-i1' }[postErrors[0]];
+      const el = first ? $(first) : $('post-grade');
+      el?.scrollIntoView({ block: 'center' });
+      if (first) el?.focus({ preventScroll: true });
+      return;
+    }
+    const post = makePost(st.postDraft, st.photo);
+    postDone = post.id;
+    if (!S.addPost(post)) { postDone = ''; S.updatePostDraft({}); showToast(STR.post.full); return; }
+    resetSuggest();
+    S.clearPostDraft();
+    els.page.scrollTop = 0;
+  },
+  'post-again': () => { postDone = ''; S.updatePostDraft({}); els.page.scrollTop = 0; },
+  'post-share': async ({ id }) => {
+    const p = S.getState().posts.find((x) => x.id === id);
+    if (!p) return;
+    const dish = dishOfFood(p.item) || 'plate';
+    try {
+      const canvas = await drawPostCard({
+        photo: p.photo, dish, tone: toneOf(dish), item: p.item, price: p.price !== null ? STR.yen(p.price) : '',
+        shop: p.name, comment: p.comment, by: p.by, footer: STR.siteName,
+      });
+      const result = await shareCanvas(canvas, `kinugasa-gohan-${p.id}.jpg`, `${p.name} ${p.item}`, 'image/jpeg');
+      if (result === 'saved') showToast(STR.post.imageSaved);
+    } catch (err) {
+      console.warn(err);
+      showToast(STR.post.imageFailed);
+    }
+  },
+  'post-copy': async ({ id }) => {
+    const p = S.getState().posts.find((x) => x.id === id);
+    if (p) showToast(await copyText(entryJson(p)) ? STR.post.copied : STR.post.copyFailed);
+  },
+  'post-delete': ({ id }) => {
+    removedPost = S.removePost(id) || null;
+    showToast(STR.post.deleted, { action: { action: 'post-undo', label: STR.post.undo } });
+  },
+  'post-undo': () => { if (removedPost) S.addPost(removedPost); removedPost = null; hideToast(); },
 
   // キャンパスのピンの位置合わせ（?pinedit=1）
   'pinedit-move': ({ dir }) => {
@@ -971,59 +1010,124 @@ function onInput(e) {
   else if (kind === 'dialog-shop-q') {
     dialogDraft.q = el.value;
     setHtml($('dlg-shop-list'), pickShopRows(pickShopResults(st, el.value)));
-  } else if (el.dataset.post) {
+  } else if (el.dataset.initial) onInitialInput(el);
+  else if (el.dataset.post) {
     const field = el.dataset.post;
     const patch = { [field]: el.value };
-    // リンクを自分で書き替えたら、自動で入れた場所は使わない
-    if (field === 'mapUrl') Object.assign(patch, { mapAuto: '', lat: undefined, lng: undefined, address: '', placeId: '' });
-    S.updatePostDraft(patch, { silent: true });
+    if (field === 'name') Object.assign(patch, { lat: undefined, lng: undefined });
+    if (field === 'mapUrl') Object.assign(patch, parseLatLng(el.value) || {});
+    clearPostError(field);
+    // リンクから場所が読めたときだけ描き直す（入力中の欄は描き直さない）
+    S.updatePostDraft(patch, { silent: !(field === 'mapUrl' && patch.lat) });
     if (field === 'name') onPostNameInput(el.value);
-    refreshPostParts();
   }
 }
 
-// ---------- 投稿：店名から Googleマップの場所を探す ----------
-let postSuggest = { status: 'idle', items: [] };
+// ---------- 徒歩の起点（大学から ⇄ 今いる所から） ----------
+const locateError = (err) => (err.code === 'denied' ? STR.map.locateDenied : err.code === 'unsupported' ? STR.map.locateUnsupported : STR.map.locateFailed);
+
+/** 今いる所を調べて、徒歩を計算し直す。大学から遠いときは、大学からのまま。位置は端末にも残さない */
+async function useHere(opts) {
+  try {
+    const p = await MapApi.showUserLocation(opts);
+    const far = distanceMeters(CAMPUS, p) > HERE_MAX_M;
+    S.setHere(far ? null : p);
+    showToast(far ? STR.map.hereFar : STR.map.hereOn);
+  } catch (err) { showToast(locateError(err)); }
+}
+
+// ---------- 投稿 ----------
+let postSuggest = { shops: [], places: [], loading: false };
 let postSearchTimer = null;
 let postSearchSeq = 0;
+let postErrors = [];
+let postDone = '';       // 投稿したあとの画面に出す投稿の id
+let removedPost = null;  // 「元に戻す」用
+let photoBusy = false;
 
-/** リンク欄・場所の状態・班に届く内容を、入力欄は描き直さずに更新する */
-function refreshPostParts() {
-  const draft = S.getState().postDraft;
-  const urlInput = $('post-mapUrl');
-  if (urlInput && document.activeElement !== urlInput && urlInput.value !== (draft.mapUrl || '')) urlInput.value = draft.mapUrl || '';
-  if ($('post-place')) setHtml($('post-place'), postPlaceTemplate({ draft }));
-  if ($('post-out')) setHtml($('post-out'), postOutputTemplate({ built: buildEntry(draft) }));
-  if ($('post-suggest')) setHtml($('post-suggest'), postSuggestTemplate(postSuggest));
+function resetSuggest() {
+  clearTimeout(postSearchTimer);
+  postSearchSeq += 1;
+  postSuggest = { shops: [], places: [], loading: false };
 }
 
+/** お店を選んだら、わかっていることを全部入れる（いちばんのおすすめと値段も） */
+function pickPostShop(shop) {
+  if (!shop) return;
+  resetSuggest();
+  postDone = '';
+  postErrors = postErrors.filter((k) => !['name', 'item'].includes(k));
+  const p = shop.picks[0];
+  S.updatePostDraft({ shopId: shop.id, name: shop.name, item: p?.item || '', price: p?.price ?? '', lat: undefined, lng: undefined, mapUrl: '' });
+}
+
+function clearPostError(key) {
+  if (!postErrors.includes(key)) return;
+  postErrors = postErrors.filter((k) => k !== key);
+  const el = $(`err-${key}`);
+  if (el) el.textContent = '';
+}
+
+/** イニシャルは英字1文字ずつ。全角や小文字は直し、入ったら次のマスへ */
+function onInitialInput(el) {
+  const key = el.dataset.initial;
+  const letters = el.value.normalize('NFKC').toUpperCase().replace(/[^A-Z]/g, '');
+  const next = $('post-i2');
+  if (key === 'i1' && letters.length > 1) {
+    // 2文字まとめて入ったら、2つのマスに分ける
+    [el.value, next.value] = [letters[0], letters[1]];
+    S.updatePostDraft({ i1: letters[0], i2: letters[1] }, { silent: true });
+  } else {
+    el.value = initialLetter(el.value);
+    S.updatePostDraft({ [key]: el.value }, { silent: true });
+  }
+  if (key === 'i1' && el.value) next.focus();
+  const d = S.getState().postDraft;
+  if (d.i1 && d.i2) clearPostError('initials');
+}
+
+function refreshPostParts() {
+  if ($('post-suggest')) setHtml($('post-suggest'), postSuggestTemplate(postSuggest));
+  if ($('post-place')) setHtml($('post-place'), postPlaceTemplate({ draft: S.getState().postDraft, suggest: postSuggest }));
+}
+
+/** 店名から候補を出す。先に自分たちのリスト。無いときだけ Googleマップ（回数を減らすため） */
 function onPostNameInput(value) {
   const name = value.trim();
-  const draft = S.getState().postDraft;
-  // リンクが空か、自動で作った検索リンクなら、店名から作り直す（お金のかからないリンク）
-  if (!draft.mapUrl || draft.mapAuto === 'search') {
-    S.updatePostDraft(name ? { mapUrl: searchUrl(name), mapAuto: 'search' } : { mapUrl: '', mapAuto: '' }, { silent: true });
-  }
-  clearTimeout(postSearchTimer);
-  const seq = ++postSearchSeq;
-  if (name.length < SEARCH_MIN_CHARS || !placesUsable(config.mapsApiKey)) {
-    postSuggest = { status: 'idle', items: [] };
-    return;
-  }
-  postSearchTimer = setTimeout(async () => {
-    postSuggest = { status: 'loading', items: [] };
-    refreshPostParts();
-    try {
-      const items = await suggestPlaces(config.mapsApiKey, name);
+  const st = S.getState();
+  resetSuggest();
+  const seq = postSearchSeq;
+  if (name) postSuggest.shops = searchShops(st.shops, name).filter((s) => !s.id.startsWith('mine-')).slice(0, 5);
+  if (!postSuggest.shops.length && name.length >= SEARCH_MIN_CHARS && placesUsable(config.mapsApiKey)) {
+    postSuggest.loading = true;
+    postSearchTimer = setTimeout(async () => {
+      let places = [];
+      try { places = await suggestPlaces(config.mapsApiKey, name); } catch (err) { console.warn('places:', err?.message || err); }
       if (seq !== postSearchSeq) return;
-      postSuggest = { status: items.length ? 'list' : 'none', items };
-    } catch (err) {
-      console.warn('places:', err?.message || err);
-      if (seq !== postSearchSeq) return;
-      postSuggest = { status: 'idle', items: [] }; // 使えないときは、店名からの検索リンクだけにする
-    }
-    refreshPostParts();
-  }, SEARCH_DELAY_MS);
+      postSuggest = { shops: [], places, loading: false };
+      refreshPostParts();
+    }, SEARCH_DELAY_MS);
+  }
+  refreshPostParts();
+}
+
+/** 写真を選んだら、端末の中で小さくする */
+async function onPhotoChange(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  photoBusy = true;
+  S.updatePostDraft({});
+  try {
+    const { data, bytes } = await shrinkPhoto(file);
+    photoBusy = false;
+    S.setPhoto(data);
+    showToast(STR.post.photoDone(Math.max(1, Math.round(bytes / 1024))));
+  } catch (err) {
+    console.warn(err);
+    photoBusy = false;
+    S.updatePostDraft({});
+    showToast(STR.post.photoFailed);
+  }
 }
 
 // 保存ボタンの長押しで「リストに入れる」
@@ -1074,6 +1178,7 @@ async function boot() {
   bindActions(document.body, handlers);
   bindLongPress(root);
   document.body.addEventListener('input', onInput);
+  document.body.addEventListener('change', (e) => { if (e.target.matches('[data-post-photo]')) onPhotoChange(e.target); });
   document.body.addEventListener('submit', (e) => {
     if (e.target.matches('[data-action-submit="search"]')) { e.preventDefault(); document.activeElement?.blur(); }
   });

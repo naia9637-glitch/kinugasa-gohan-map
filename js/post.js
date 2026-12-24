@@ -1,18 +1,16 @@
-// post.js — 「お店とご飯を投稿する」の中身を作る。DOMは触らない。
-// アプリは自分では送らない。押した人が「コピー」「ファイル保存」「GitHubのIssue」を選ぶ。
+// post.js — 投稿の中身を作る。DOMは触らない。
+// 投稿は押した人の端末の中に入る。サーバーには送らない。みんなに見せるときは、画像か文字を班に送る。
+import { normalizeShop } from './data.js';
+import { styleOfFood } from './dishes.js';
 
-// GitHub の Issue を開く先（リポジトリを移したら、ここだけ変える）
-export const POST_ISSUE_URL = 'https://github.com/naia9637-glitch/kinugasa-gohan-map/issues/new';
-
-export const POST_FIELDS = [
-  'name', 'item', 'price', 'itemNote', 'item2', 'price2', 'style', 'group', 'appetite',
-  'mapUrl', 'hours', 'closed', 'payment', 'studentDiscount', 'solo', 'party', 'comment', 'by',
-];
+export const GRADES = ['1回生', '2回生', '3回生', '4回生', '院生'];
+export const COMMENT_MAX = 60;
 
 /** Googleマップのリンクから緯度・経度を読む。読めなければ null */
 export function parseLatLng(url) {
-  const s = decodeURIComponent(String(url || ''));
-  const pats = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/];
+  let s = String(url || '');
+  try { s = decodeURIComponent(s); } catch { /* そのまま読む */ }
+  const pats = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/];
   for (const p of pats) {
     const m = p.exec(s);
     if (m) {
@@ -24,51 +22,73 @@ export function parseLatLng(url) {
   return null;
 }
 
-const num = (v) => (String(v ?? '').trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
-const text = (v) => String(v ?? '').trim() || undefined;
-const bool = (v) => (v === 'yes' ? true : v === 'no' ? false : undefined);
-
-/** 入力から shops.json の1件分を作る */
-export function buildEntry(form, now = new Date()) {
-  const ok = Boolean(text(form.name) && text(form.item));
-  // 候補から選んだ場所（lat/lng）があればそれを、無ければリストのリンクから読む
-  const picked = Number.isFinite(form.lat) && Number.isFinite(form.lng) ? { lat: form.lat, lng: form.lng } : null;
-  const loc = picked || parseLatLng(form.mapUrl);
-  const picks = [
-    { item: text(form.item), price: num(form.price), note: text(form.itemNote), image: '' },
-    { item: text(form.item2), price: num(form.price2), note: undefined, image: '' },
-  ].filter((p) => p.item);
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const entry = {
-    id: `post-${y}${m}${String(now.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 7)}`,
-    name: text(form.name),
-    genre: text(form.style),
-    style: text(form.style),
-    group: text(form.group),
-    appetite: text(form.appetite),
-    picks,
-    budget: num(form.price),
-    hours: text(form.hours),
-    closed: text(form.closed),
-    payment: text(form.payment),
-    studentDiscount: text(form.studentDiscount),
-    solo: bool(form.solo),
-    party: bool(form.party),
-    lat: loc?.lat,
-    lng: loc?.lng,
-    address: text(form.address),
-    mapUrl: text(form.mapUrl),
-    comment: text(form.comment),
-    by: text(form.by),
-    checkedAt: `${y}-${m}`,
-  };
-  const json = JSON.stringify(entry, null, 2);
-  return { ok, entry, json, location: loc };
+/** イニシャルの1文字。全角や小文字は直す。英字でなければ '' */
+export function initialLetter(v) {
+  const m = String(v ?? '').normalize('NFKC').toUpperCase().match(/[A-Z]/g);
+  return m ? m[m.length - 1] : '';
 }
 
-/** GitHub の Issue を開くURL（中身は押した人が GitHub の画面で送る） */
-export function issueUrl(title, body) {
-  const p = new URLSearchParams({ title, body, labels: 'お店の投稿' });
-  return `${POST_ISSUE_URL}?${p}`;
+const text = (v) => String(v ?? '').trim();
+const yen = (v) => {
+  const n = Number(text(v).normalize('NFKC').replace(/[,円¥\s]/g, ''));
+  return text(v) && Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n) : null;
+};
+
+/** 足りない項目の名前（画面の上から順）。空ならそろっている */
+export function missingFields(d) {
+  const out = [];
+  if (!text(d.name)) out.push('name');
+  if (!text(d.item)) out.push('item');
+  if (!initialLetter(d.i1) || !initialLetter(d.i2)) out.push('initials');
+  if (!GRADES.includes(d.grade)) out.push('grade');
+  return out;
+}
+
+/** 入力から、端末に残す投稿を作る */
+export function makePost(d, photo = '', now = Date.now()) {
+  const loc = Number.isFinite(d.lat) && Number.isFinite(d.lng) ? { lat: d.lat, lng: d.lng } : parseLatLng(d.mapUrl);
+  return {
+    id: `p${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    at: now,
+    shopId: d.shopId || '',
+    name: text(d.name),
+    ...(d.shopId || !loc ? {} : { lat: Number(loc.lat.toFixed(6)), lng: Number(loc.lng.toFixed(6)) }),
+    item: text(d.item),
+    price: yen(d.price),
+    comment: text(d.comment).slice(0, COMMENT_MAX),
+    by: `${initialLetter(d.i1)}.${initialLetter(d.i2)}.（${d.grade}）`,
+    photo,
+  };
+}
+
+/** 投稿をお店に重ねる。リストに無いお店は、場所があれば新しいお店として足す */
+export function mergePosts(shops, posts) {
+  if (!posts.length) return shops;
+  const sorted = [...posts].sort((a, b) => b.at - a.at);
+  const withMine = shops.map((s) => {
+    const mine = sorted.filter((p) => p.shopId === s.id);
+    return mine.length ? { ...s, mine, myPhoto: mine.find((p) => p.photo)?.photo || '' } : s;
+  });
+  const added = new Map();
+  sorted.filter((p) => !p.shopId && Number.isFinite(p.lat)).forEach((p) => {
+    const same = added.get(p.name);
+    if (same) { same.mine.push(p); same.myPhoto ||= p.photo; return; }
+    const style = styleOfFood(p.item);
+    added.set(p.name, {
+      ...normalizeShop({ id: `mine-${p.id}`, name: p.name, genre: '', style, lat: p.lat, lng: p.lng, budget: p.price, picks: [{ item: p.item, price: p.price }] }),
+      mine: [p], myPhoto: p.photo,
+    });
+  });
+  return [...withMine, ...added.values()];
+}
+
+/** shops.json に貼れる形（班の人むけ） */
+export function entryJson(p) {
+  const d = new Date(p.at);
+  return JSON.stringify({
+    id: p.shopId || `post-${p.id}`, name: p.name, style: styleOfFood(p.item) || undefined,
+    picks: [{ item: p.item, price: p.price ?? undefined }], budget: p.price ?? undefined,
+    lat: p.lat, lng: p.lng, comment: p.comment || undefined, by: p.by,
+    checkedAt: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+  }, null, 2);
 }

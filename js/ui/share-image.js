@@ -1,4 +1,4 @@
-// ui/share-image.js — 月まとめ・タイプのカードを 1080×1920 の PNG にする（canvas）
+// ui/share-image.js — 月まとめ・タイプのカード（1080×1920 の PNG）と、投稿のカード（1080×1350 の JPEG）
 // 色は tokens.css から読む。外部には送らない。保存か、端末の共有シートだけ。
 
 const W = 1080;
@@ -14,10 +14,10 @@ async function fontsReady() {
   } catch { /* フォントが読めなくても、ほかの書体で描く */ }
 }
 
-function setup() {
+function setup(h = H) {
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = H;
+  canvas.height = h;
   const ctx = canvas.getContext('2d');
   ctx.textBaseline = 'alphabetic';
   return { canvas, ctx };
@@ -110,13 +110,41 @@ export async function drawTypeCard({ code, name, catchText, dish, tone, footer }
   return canvas;
 }
 
-function toBlob(canvas) {
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
+/** 投稿の1枚（写真＋文字） props: { photo, dish, tone, item, price, shop, comment, by, footer } */
+export async function drawPostCard({ photo, dish, tone, item, price, shop, comment, by, footer }) {
+  await fontsReady();
+  const h = 1350;
+  const { canvas, ctx } = setup(h);
+  const ink = token('--c-ink');
+  ctx.fillStyle = token(`--c-${tone}`);
+  ctx.fillRect(0, 0, W, h);
+  const top = 800;
+  const img = photo ? await loadImage(photo) : null;
+  if (img) {
+    const k = Math.max(W / img.width, top / img.height);
+    ctx.drawImage(img, (img.width - W / k) / 2, (img.height - top / k) / 2, W / k, top / k, 0, 0, W, top);
+  } else {
+    const d = await dishImage(dish);
+    if (d) ctx.drawImage(d, (W - 760) / 2, 20, 760, 760);
+  }
+  let y = top + 100;
+  wrap(ctx, item, W - M * 2, { size: 76, weight: 800 }).slice(0, 2).forEach((l) => { text(ctx, l, M, y, { size: 76, weight: 800, color: ink }); y += 90; });
+  y -= 14;
+  text(ctx, [shop, price].filter(Boolean).join('　'), M, y, { size: 44, weight: 800, color: ink });
+  y += 76;
+  if (comment) wrap(ctx, comment, W - M * 2, { size: 42, weight: 700 }).slice(0, 3).forEach((l) => { text(ctx, l, M, y, { size: 42, weight: 700, color: ink }); y += 60; });
+  text(ctx, by, M, h - 60, { size: 40, weight: 800, color: ink });
+  text(ctx, footer, W - M, h - 60, { size: 40, weight: 800, color: ink, align: 'right' });
+  return canvas;
+}
+
+function toBlob(canvas, type = 'image/png') {
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(type))), type, 0.85));
 }
 
 /** 端末に保存（ダウンロード） */
-export async function saveCanvas(canvas, fileName) {
-  const blob = await toBlob(canvas);
+export async function saveCanvas(canvas, fileName, type) {
+  const blob = await toBlob(canvas, type);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -129,9 +157,9 @@ export async function saveCanvas(canvas, fileName) {
 }
 
 /** ファイルを共有できる端末なら共有シート、できなければ保存 */
-export async function shareCanvas(canvas, fileName, title) {
-  const blob = await toBlob(canvas);
-  const file = new File([blob], fileName, { type: 'image/png' });
+export async function shareCanvas(canvas, fileName, title, type = 'image/png') {
+  const blob = await toBlob(canvas, type);
+  const file = new File([blob], fileName, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });
@@ -140,5 +168,5 @@ export async function shareCanvas(canvas, fileName, title) {
       if (err?.name === 'AbortError') return 'aborted';
     }
   }
-  return saveCanvas(canvas, fileName);
+  return saveCanvas(canvas, fileName, type);
 }

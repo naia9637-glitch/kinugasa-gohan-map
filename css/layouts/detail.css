@@ -13,3 +13,8 @@
 .detail blockquote footer { color: var(--c-ink-sub); font-size: var(--fs-sm); }
 .detail__map { height: 220px; margin: var(--sp-2) calc(var(--gutter) * -1) 0; background: var(--c-map-base); }
 .detail .actionbar { margin-top: auto; }
+.detail__credit { margin: calc(var(--sp-3) * -1) 0 0; color: var(--c-ink-sub); font-size: var(--fs-xs); line-height: 1.6; }
+.detail__credit a { text-decoration: underline; text-underline-offset: 3px; }
+.detail blockquote.is-mine { background: var(--c-sun); }
+.detail blockquote.is-mine footer { color: var(--c-ink); }
+.detail__body > .btn { min-height: 52px; }

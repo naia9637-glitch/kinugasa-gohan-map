@@ -1,3 +1,6 @@
+import { withOrigin } from './data.js';
+import { mergePosts } from './post.js';
+
 // state.js — アプリの状態と、それを変える関数。端末への保存（localStorage）もここだけ。
 // 画面（DOM）は触らない。変わったら subscribe した関数を呼ぶ。
 
@@ -10,10 +13,14 @@ export const STORAGE_KEYS = {
   prefs: 'kinugasa-gohan:prefs',       // 「どっち派？」で育った好みの点
   meta: 'kinugasa-gohan:meta',         // 帯を出したか、前の日のおすすめ など
   postDraft: 'kinugasa-gohan:post-draft', // 投稿の書きかけ
+  posts: 'kinugasa-gohan:posts',       // 自分の投稿（小さくした写真も）
 };
 
 const state = {
-  shops: [],
+  base: [],           // shops.json のお店
+  shops: [],          // 画面に出すお店（自分の投稿を重ね、徒歩を計算したもの）
+  here: null,         // 今いる所 { lat, lng }。端末にも残さない
+  photo: '',          // 投稿の写真（送るまでの間だけ）
   loadError: false,
   types: [],
   meanings: [],
@@ -27,6 +34,7 @@ const state = {
   prefs: { GA: 0, BT: 0, SW: 0, CR: 0 },
   meta: {},
   postDraft: {},
+  posts: [],          // [{ id, at, shopId, name, lat, lng, item, price, comment, by, photo }]
   storageOk: true,
 
   // 画面の中だけの状態
@@ -86,21 +94,26 @@ export function initStorage() {
   state.prefs = { GA: 0, BT: 0, SW: 0, CR: 0, ...obj(read('prefs', {})) };
   state.meta = obj(read('meta', {}));
   state.postDraft = obj(read('postDraft', {}));
+  state.posts = arr(read('posts', [])).filter((p) => p && p.id && p.item);
 }
 
 /** 記録をすべて消す */
 export function resetAll() {
   Object.values(STORAGE_KEYS).forEach((k) => { try { window.localStorage.removeItem(k); } catch { /* 使えない端末 */ } });
   Object.assign(state, {
-    saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: {}, postDraft: {},
+    saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: {}, postDraft: {}, posts: [], photo: '',
     filters: {}, ask: {}, deck: [], welcome: { step: 0, answers: {} }, compare: null, visitDraft: null,
     savedList: '', savedTab: 'want', dialog: null, visitPrompt: null,
   });
+  rebuild();
   emit('reset');
 }
 
 // ---------- データ ----------
-export function setShops(shops) { state.shops = shops; state.loadError = false; emit('shops'); }
+function rebuild() { state.shops = withOrigin(mergePosts(state.base, state.posts), state.here); }
+export function setShops(shops) { state.base = shops; state.loadError = false; rebuild(); emit('shops'); }
+/** 今いる所。null で大学からに戻す */
+export function setHere(here) { state.here = here; rebuild(); emit('shops'); }
 export function setLoadError() { state.loadError = true; emit('shops'); }
 export function setTypes({ types, meanings }) { state.types = types; state.meanings = meanings; emit('types'); }
 
@@ -214,4 +227,31 @@ export function updatePostDraft(patch, { silent = false } = {}) {
   write('postDraft');
   if (!silent) emit('postDraft');
 }
-export function clearPostDraft() { state.postDraft = {}; write('postDraft'); emit('postDraft'); }
+export function setPhoto(data) { state.photo = data; emit('postDraft'); }
+/** イニシャルと回生は残して、ほかを空にする */
+export function clearPostDraft() {
+  const { i1, i2, grade } = state.postDraft;
+  state.postDraft = { i1, i2, grade };
+  state.photo = '';
+  write('postDraft');
+  emit('postDraft');
+}
+/** 投稿を端末に残す。容量がいっぱいなどで残せなかったら false（投稿は足さない） */
+export function addPost(post) {
+  const before = state.posts;
+  state.posts = [...before, post];
+  write('posts');
+  const ok = state.storageOk;
+  if (!ok) state.posts = before;
+  rebuild();
+  emit('posts');
+  return ok;
+}
+export function removePost(id) {
+  const post = state.posts.find((p) => p.id === id);
+  state.posts = state.posts.filter((p) => p.id !== id);
+  write('posts');
+  rebuild();
+  emit('posts');
+  return post;
+}

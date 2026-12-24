@@ -91,7 +91,7 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, w
   map = new GMap(mapEl, {
     center,
     zoom,
-    // Map ID が空のときは Google の見本の ID を使う（色を落とすスタイルは効かない）
+    // Map ID が空のときは Google の見本の ID を使う（スタイルは効かない）
     mapId: mapId || 'DEMO_MAP_ID',
     disableDefaultUI: true,
     zoomControl: wide,
@@ -191,7 +191,8 @@ export function focus(position, zoom) {
   if (zoom) map.setZoom(zoom);
 }
 
-export function showUserLocation() {
+/** 今いる所を調べて返す。地図があれば丸を置く（move: 地図をそこへ動かす） */
+export function showUserLocation({ move = true } = {}) {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) { reject(Object.assign(new Error('unsupported'), { code: 'unsupported' })); return; }
     navigator.geolocation.getCurrentPosition(
@@ -200,7 +201,7 @@ export function showUserLocation() {
         if (map) {
           if (!userMarker) userMarker = new AdvancedMarker({ map, position, content: createUserPin(), zIndex: 1001 });
           else userMarker.position = position;
-          map.panTo(position);
+          if (move) map.panTo(position);
         }
         resolve(position);
       },
@@ -215,6 +216,7 @@ export function mapsSearchUrl({ lat, lng }) {
   return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
 }
 
-export function directionsUrl(from, to) {
-  return `https://www.google.com/maps/dir/?api=1&origin=${from.lat}%2C${from.lng}&destination=${to.lat}%2C${to.lng}&travelmode=walking`;
+/** 出発を書かないので、開いた人の今いる所からの道になる */
+export function directionsUrl(to) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${to.lat}%2C${to.lng}&travelmode=walking`;
 }

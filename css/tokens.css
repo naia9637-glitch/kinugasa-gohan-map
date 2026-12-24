@@ -21,6 +21,7 @@
   --c-map-base: #e6e6e6;
   --c-scrim: rgba(0, 0, 0, 0.45);
   --c-user: #1a66d6;
+  --c-error: #c01800;         /* 足りない入力の知らせ（白の上で6:1） */
 
   /* 自分で作るリストの目印 */
   --c-list-red: var(--c-tomato);
