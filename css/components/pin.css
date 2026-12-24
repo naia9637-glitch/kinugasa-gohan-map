@@ -5,7 +5,7 @@
 .pin--closed .pin__bubble { color: var(--c-ink-sub); font-weight: 700; }
 .pin__label { display: none; max-width: 10em; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; }
 .pin--shift .pin__bubble { transform: translateY(var(--dy)); }
-.pin--shift::before { content: ""; position: absolute; left: calc(50% - 1px); top: calc(50% + var(--from)); width: 2px; height: var(--len); background: var(--c-ink); }
+.pin--shift::before { content: ""; position: absolute; left: calc(50% - 1px); top: calc(50% + var(--from)); width: 2px; height: var(--len); background: var(--c-ink-sub); }
 .pin--label .pin__label, .pin--active .pin__label { display: block; }
 .pin--closed .dish { width: 24px; height: 24px; opacity: 0.6; }
 .pin--closed.pin--label .dish { width: 30px; height: 30px; }

@@ -197,6 +197,7 @@ const CLUSTER_PX = 54;        // これより近いピンをまとめる
 const CLUSTER_MAX_ZOOM = 17.5; // この拡大率からは、まとめない。重なる店は上下にずらして全部見せる
 const CLOSED_LABEL_ZOOM = 16.5; // この拡大率からは、閉まっている店も値段を出す
 const ROW_PX = 42;             // ずらす1段の高さ
+const FAR_ZOOM = 15.5;         // これより引いたら、選んだ店も絵だけにする（札がほかの店を隠すため）
 const PIN_R = 20;             // 絵だけのピンの半分の大きさ（px）
 const CLOSED_R = 15;          // 閉まっている店のピン
 let visibleIds = new Set();
@@ -241,7 +242,7 @@ function layoutPins(force = false) {
   next.forEach((g, k) => { if (!clusters.has(k)) clusters.set(k, createCluster(g)); });
 
   // 値段の文字
-  mapEl.classList.toggle('gmap--far', zoom < CAMPUS_LABEL_MIN_ZOOM);
+  mapEl.classList.toggle('gmap--far', zoom < FAR_ZOOM);
   const spread = zoom >= CLUSTER_MAX_ZOOM;
   const campus = px(CAMPUS_PIN);
   const boxes = [{ x: campus.x, y: campus.y - 24, w: 36, h: 24 }];
