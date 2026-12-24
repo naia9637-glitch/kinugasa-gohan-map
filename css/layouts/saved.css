@@ -1,21 +1,8 @@
-/* saved.css — 保存（行きたい／行った） */
-.saved { gap: 0; }
-.saved .notice { margin-top: var(--sp-3); }
-.scards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-top: var(--sp-4); }
-.scard { position: relative; border-radius: var(--r-card); background: var(--c-surface); }
-.scard__link { display: grid; gap: 2px; padding: 8px 8px var(--sp-4); min-width: 0; }
-.scard__dish { width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: var(--sp-3); border-radius: 18px; }
-.scard__name, .scard__pick { padding: 0 var(--sp-3); }
-.scard__name { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: var(--lh-tight); }
-.scard__pick { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
-.scard__save { position: absolute; top: 10px; right: 10px; }
-.scard__save::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--c-surface); }
-.scard__save .icon { position: relative; width: 18px; height: 18px; }
-.vrows { display: grid; border-radius: var(--r-card); background: var(--c-surface); padding: 0 var(--sp-4); }
-.vrow + .vrow { border-top: 1px solid var(--c-line); }
-.vrow__link { display: flex; align-items: center; gap: var(--sp-3); min-height: 72px; padding: var(--sp-3) 0; }
-.vrow__text { display: grid; flex: 1; min-width: 0; }
-.vrow__name { font-weight: var(--fw-black); }
-.vrow__meta, .vrow__note { font-size: var(--fs-xs); color: var(--c-ink-sub); font-weight: var(--fw-bold); }
-.rtag { flex: none; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: var(--fw-black); }
-.rtag.tone--white { background: var(--c-bg); }
+/* saved.css — 保存 */
+.saved { padding-top: env(safe-area-inset-top); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(var(--gutter) * -1); }
+.tabs button { min-height: 56px; border-bottom: 3px solid var(--c-fill); font-weight: 800; color: var(--c-ink-sub); }
+.tabs button.is-on { border-bottom: 3px solid var(--c-ink); color: var(--c-ink); font-weight: 700; }
+.lists { display: flex; gap: var(--sp-2); overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scrollbar-width: none; }
+.vrow__note { font-size: var(--fs-sm); }
+.vrow__rate { flex: none; font-size: var(--fs-sm); font-weight: 800; }

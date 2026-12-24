@@ -1,5 +1,3 @@
 /* visit.css — 行った記録 */
-.visit { gap: var(--sp-4); }
-.visit__shop { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.visit__tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
-.visit__tiles .tile { min-height: 120px; font-size: var(--fs-lg); }
+.visit { gap: var(--sp-5); padding-top: env(safe-area-inset-top); padding-bottom: 0; }
+.visit .actionbar { margin-top: auto; }

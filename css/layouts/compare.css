@@ -1,36 +1,9 @@
 /* compare.css — どっち派？ */
-.compare { gap: var(--sp-4); }
-.compare__label { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.compare__cards { display: grid; gap: var(--sp-2); position: relative; }
-.vscard {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  min-height: 220px;
-  padding: var(--sp-5);
-  border-radius: var(--r-card);
-  background: var(--c-surface);
-  text-align: left;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.vscard__text { display: grid; gap: var(--sp-1); }
-.vscard__axis { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.vscard__name { font-size: 26px; font-weight: var(--fw-black); line-height: var(--lh-tight); }
-.vs {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  border-radius: 50%;
-  background: var(--c-ink);
-  color: var(--c-bg);
-  font-weight: var(--fw-black);
-  box-shadow: 0 0 0 6px var(--c-bg);
-}
-.compare__foot { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); }
+.versus { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 500px; }
+.versus > .round { position: absolute; left: var(--sp-3); top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 2; }
+.versus__side { position: relative; flex: 1; min-height: 0; overflow: hidden; text-align: left; }
+.versus__side b { position: absolute; left: var(--gutter); bottom: var(--sp-3); z-index: 1; max-width: 46%; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; word-break: auto-phrase; }
+.versus__side .dish { position: absolute; right: -56px; top: 50%; width: 250px; translate: 0 -50%; transition: rotate 400ms var(--ease-out); }
+.versus__side:active .dish { rotate: 12deg; }
+.versus__pos { position: absolute; right: var(--sp-3); top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 2; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-sm); font-weight: 800; line-height: 32px; }
+.versus .ask__any { padding-bottom: env(safe-area-inset-bottom); }

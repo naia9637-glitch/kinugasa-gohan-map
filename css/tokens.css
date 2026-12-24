@@ -1,50 +1,44 @@
 /* =========================================================
    tokens.css — 見た目の値はすべてここだけに書く
-   色・文字・余白・角丸・動き・大きさ
-   ここの色を変えると、画面全体と地図のピンに反映されます。
-
-   ★ 白い文字は、コバルト（--c-cobalt）の上だけ。
-     ほかの色の上の文字は、いつも墨色（--c-ink）にする。
+   白と黒の画面に、料理の絵とドーパミン配色。色は「料理の種類」の意味で、絵の下に大きく敷く。
+   店名や文章の下には敷かない（読みやすさのため）。
    ========================================================= */
 :root {
-  /* ---- 色（ドーパミン配色） ---- */
-  --c-bg: #FFF6EA;            /* 地（生成り） */
-  --c-surface: #FFFFFF;       /* カード・シート */
-  --c-surface-2: #EDE4D6;     /* タブの溝・押せない状態・料理の面（絵が無いとき） */
-  --c-ink: #17120F;           /* 文字・選択中のチップ */
-  --c-ink-sub: #4A423C;       /* 補助の文字 */
-  --c-ink-mute: #6B625A;      /* メニューバーの選ばれていないタブ */
-  --c-line: #F1E9DD;          /* 一覧の区切り線（線はここだけ） */
+  /* ---- 色 ---- */
+  --c-bg: #ffffff;
+  --c-ink: #000000;
+  --c-ink-sub: #595959;       /* 補助の文字（白の上で7:1） */
+  --c-line: #d4d4d4;          /* 区切り線 */
+  --c-edge: #8a8a8a;          /* 押せる物の枠（白の上で3:1以上） */
+  --c-fill: #f2f2f2;          /* 押せる物・入力欄の面 */
 
-  /* 4つの色は「店の味のグループ」と「わたしのタイプ」の意味でだけ使う */
-  --c-tomato: #FF4A2E;        /* 肉×冒険（gb） */
-  --c-sun: #FFC83D;           /* 肉×定番（gt） */
-  --c-mint: #38D9A0;          /* 魚・野菜×冒険（ab） */
-  --c-pink: #FF8FC4;          /* 魚・野菜×定番（at） */
+  /* 料理の色 */
+  --c-tomato: #ff4a2e;
+  --c-sun: #ffc83d;
+  --c-mint: #38d9a0;
+  --c-pink: #ff8fc4;
+  --c-sky: #7ab0ff;
+  --c-map-base: #e6e6e6;
+  --c-scrim: rgba(0, 0, 0, 0.45);
+  --c-user: #1a66d6;
 
-  --c-cobalt: #3B5BFF;        /* 主ボタン・リンク・スイッチON */
-  --c-cobalt-press: #2E47D1;  /* 主ボタンを押している間 */
-  --c-on-cobalt: #FFFFFF;     /* コバルトの上の文字（白はここだけ） */
-  --c-closed: #D9D0C3;        /* 閉まっている店のピン */
-  --c-map-base: #EFE6D8;      /* 地図が出ないときの面 */
-  --c-scrim: rgba(23, 18, 15, 0.42);  /* シートの後ろを暗くする */
-  --c-user: #3B5BFF;          /* 現在地の点 */
+  /* 自分で作るリストの目印 */
+  --c-list-red: var(--c-tomato);
+  --c-list-yellow: var(--c-sun);
+  --c-list-green: var(--c-mint);
+  --c-list-blue: var(--c-sky);
 
   /* ---- 文字 ---- */
-  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
-  --fs-xs: 12px;     /* これより小さい字は使わない */
-  --fs-sm: 13px;
-  --fs-md: 15px;     /* 本文・ラベル */
-  --fs-lg: 17px;     /* 一覧の店名 */
-  --fs-xl: 22px;     /* 店名 */
-  --fs-xxl: 30px;    /* 見出し */
-  --fs-hero: 32px;   /* 詳細の店名 */
-  --fs-type: 54px;   /* タイプ名 */
-  --fw-medium: 500;
-  --fw-bold: 700;
-  --fw-black: 900;
-  --lh-tight: 1.2;
-  --lh-normal: 1.7;
+  --font-sans: "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 21px;
+  --fs-xxl: 30px;
+  --fs-dish: 38px;
+  --lh-tight: 1.3;
+  --lh-normal: 1.65;
 
   /* ---- 余白 ---- */
   --sp-1: 4px;
@@ -52,53 +46,28 @@
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-8: 32px;
-  --sp-10: 40px;
-  --gutter: 20px;    /* 画面の左右の余白 */
+  --sp-6: 28px;
+  --sp-8: 40px;
+  --gutter: 16px;
 
-  /* ---- 角丸 ---- */
-  --r-dish: 20px;
-  --r-tile: 22px;
-  --r-card: 24px;
-  --r-sheet: 28px;
-  --r-hero: 36px;
-  --r-pill: 999px;
+  /* ---- 角 ---- */
+  --r-press: 999px;   /* ボタン */
+  --r-field: 14px;    /* 入力欄・大きい選択肢 */
+  --r-sheet: 24px;    /* 下から出る物の上の角 */
 
-  /* ---- 線・影（例外だけ） ---- */
-  --pin-ring: 0 0 0 3px #FFFFFF;                     /* ピンの白い縁 */
-  --sh-sheet: 0 -2px 18px rgba(23, 18, 15, 0.08);    /* 地図の上に浮かぶシートの、ごく弱い影 */
-  --sh-float: 0 1px 8px rgba(23, 18, 15, 0.10);      /* 地図の上の丸いボタン */
-  --icon-stroke: 1.8;
+  /* ---- 大きさ。1mm ≒ 6.4px。押し間違いは画面の中央で7mm、隅で12mmまで広がる ---- */
+  --tap: 48px;        /* 中央・一覧の中（7.5mm） */
+  --tap-edge: 60px;   /* 画面の上下の端（9.4mm） */
+  --tabbar-h: 60px;
+  --icon-size: 24px;
+  --icon-size-sm: 18px;
+  --icon-stroke: 2;
+  --sheet-peek: 124px;
+  --sheet-half-ratio: 0.56;
+  --sheet-map-keep: 64px;
 
-  /* ---- 大きさ ---- */
-  --tap: 44px;              /* 押せる大きさの最小 */
-  --btn-h: 56px;            /* 主ボタン */
-  --btn-h-sm: 44px;
-  --chip-h: 40px;
-  --icon-size: 22px;
-  --icon-size-sm: 16px;
-  --tabbar-h: 64px;
-  --rail-w: 92px;           /* PC の左のメニュー */
-  --side-w: 440px;          /* PC の左の一覧 */
-  --page-max: 560px;        /* PC の真ん中のページの幅 */
-  --sheet-peek: 132px;      /* シート「少し」の高さ */
-  --sheet-half-ratio: 0.56; /* シート「半分」の高さ（親の何割か） */
-  --sheet-map-keep: 64px;   /* シート「全部」でも上に残す地図の高さ */
-  --dish-xs: 44px;
-  --dish-sm: 76px;
-  --dish-md: 118px;
-  --dish-lg: 200px;
-  --pin-dot: 10px;
-  --pin-user-size: 18px;
-
-  /* ---- 動き ---- */
-  --dur-press: 120ms;
-  --dur-fast: 160ms;
+  /* ---- 動き。物が動いて場所が変わるときだけ ---- */
   --dur-sheet: 280ms;
-  --dur-flip: 520ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --press-scale: 0.97;
-  --press-scale-small: 0.92; /* チップ・区切りボタン（小さいので少し大きめに縮める） */
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
 }

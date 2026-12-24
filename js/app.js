@@ -5,13 +5,14 @@
 import { STR } from './strings.js';
 import { TABS } from './tabs.js';
 import { FILTER_SECTIONS, QUICK_CHIPS, quickChipOn, countActive } from './filters.js';
-import { GROUPS, groupOfType, groupTone } from './groups.js';
+import { WITH, FOODS, askFilter } from './ask.js';
+import { dishOf, dishOfFood, toneOf } from './dishes.js';
 import { CAMPUS } from './campus.js';
 import {
   loadConfig, loadShops, loadTypes, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
-  jst, dayKey, monthKey, weekKey,
+  jst, dayKey, weekKey, walkRadius,
 } from './data.js';
-import { rankShops, matchesMood } from './recommend.js';
+import { rankShops } from './recommend.js';
 import { QUESTIONS, profileFromAnswers } from './quiz.js';
 import { makePairs, applyChoice, COMPARE_ROUNDS } from './compare.js';
 import { balance, typeMayHaveChanged, meStats, lastRatings, monthSummary, visitsInMonth } from './stats.js';
@@ -21,10 +22,10 @@ import * as MapApi from './map.js';
 import { bindActions } from './actions.js';
 import { esc, loadIconSprite, useInlineSprite } from './ui/dom.js';
 import { tabbarTemplate } from './ui/tabbar.js';
-import { asideTemplate } from './ui/aside.js';
 import { emptyTemplate } from './ui/empty.js';
 import { shopRows, shopRow } from './ui/row.js';
-import { todayTemplate } from './ui/today.js';
+import { askTemplate } from './ui/ask.js';
+import { pickTemplate } from './ui/pick.js';
 import { detailTemplate } from './ui/detail.js';
 import { visitTemplate } from './ui/visit.js';
 import { savedTemplate } from './ui/saved.js';
@@ -43,7 +44,6 @@ import {
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
 import { showToast } from './ui/toast.js';
-import { confetti } from './ui/confetti.js';
 import { drawMonthCard, drawTypeCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
 // ---------- 準備 ----------
@@ -60,25 +60,27 @@ const els = {
   app: $('app'), tabbar: $('tabbar'), page: $('page'),
   mapview: $('mapview'), mapStage: $('map-stage'), mapBar: $('map-bar'), mapChips: $('map-chips'),
   mapStatus: $('map-status'), mapControls: $('map-controls'), sheet: $('sheet'), sheetBody: $('sheet-body'),
-  overlay: $('overlay'), aside: $('aside'), dialog: $('dialog-layer'), pinedit: $('pinedit'),
+  overlay: $('overlay'), dialog: $('dialog-layer'), pinedit: $('pinedit'),
 };
 
 // 画面の一覧。view：スマホで地図を出すか（map）ページを出すか（page）
 //   split：PC で左に一覧・右に地図を並べるか ／ bare：メニューバーを出さないか
 const SCREENS = {
+  // bare は「途中で抜けると入力が無駄になる画面」だけ。ほかはメニューを必ず出す
   welcome: { view: 'page', bare: true, render: renderWelcome },
   type: { view: 'page', render: renderType },
   today: { view: 'page', split: true, render: renderToday },
+  pick: { view: 'page', split: true, render: renderPick },
   map: { view: 'map', split: true, render: renderMapSide },
   list: { view: 'map', split: true, render: renderMapSide },
   filter: { view: 'map', split: true, render: renderMapSide },
-  shop: { view: 'page', split: true, bare: true, render: renderDetail },
+  shop: { view: 'page', split: true, render: renderDetail },
   visit: { view: 'page', bare: true, render: renderVisit },
   saved: { view: 'page', split: true, render: renderSaved },
   compare: { view: 'page', bare: true, render: renderCompare },
   me: { view: 'page', render: renderMe },
-  month: { view: 'page', bare: true, render: renderMonth },
-  post: { view: 'page', bare: true, render: renderPost },
+  month: { view: 'page', render: renderMonth },
+  post: { view: 'page', render: renderPost },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -88,8 +90,8 @@ let booted = false;
 let depth = 0;              // このサイトの中で何画面すすんだか（「戻る」ボタン用）
 let replacingHash = false;  // location.replace で移ったとき（履歴の数を変えない）
 let prevRoute = null;
-let flipNext = false;
 let mapRequested = false;
+let zoomFrom = null;         // ホームで押した絵（広がる動きに使う）
 let markersKey = '';
 let pinEditOffset = null;
 let dialogDraft = {};
@@ -105,7 +107,7 @@ function parseRoute(hash) {
   const m = /^(shop|visit)=(.+)$/.exec(h);
   if (m) return { name: m[1], id: m[2] };
   if (Object.prototype.hasOwnProperty.call(SCREENS, h)) return { name: h };
-  return { name: S.getState().profile ? 'today' : 'welcome' };
+  return { name: 'today' };
 }
 
 function onHashChange() {
@@ -139,7 +141,7 @@ function enterRoute(route) {
   // スクロール位置を覚えておく
   if (from) scrollMemory[routeKey(from)] = els.page.scrollTop;
 
-  if (route.name === 'shop' && from?.name === 'today') {
+  if (route.name === 'shop' && ['today', 'pick'].includes(from?.name)) {
     S.setMeta({ todayOpened: { date: dayKey(), id: route.id } }, { silent: true });
   }
   if (route.name === 'visit') S.startVisit(route.id);
@@ -154,7 +156,13 @@ function enterRoute(route) {
   if (st.dialog) S.setDialog(null);
   if (TAB_ROUTES.has(route.name)) lastTabName = route.name;
   prevRoute = route;
-  S.setRoute(route);
+  // 押した絵が、そのままお店の画面に広がる
+  const zoom = route.name === 'pick' && zoomFrom && document.startViewTransition && !reducedMotion() ? zoomFrom : null;
+  zoomFrom = null;
+  if (zoom) {
+    zoom.classList.add('is-zoom');
+    document.startViewTransition(() => S.setRoute(route));
+  } else S.setRoute(route);
 }
 
 const routeKey = (r) => (r.id ? `${r.name}=${r.id}` : r.name);
@@ -175,22 +183,15 @@ function rowItems(state, shops) {
 }
 
 function listBody(state, shops) {
-  if (state.loadError) return emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText, tone: 'sun' });
-  if (!state.shops.length) return emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText, tone: 'sun' });
+  if (state.loadError) return emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText });
+  if (!state.shops.length) return emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText });
   if (!shops.length) {
     return emptyTemplate({
-      title: STR.map.noneTitle, text: STR.map.noneText, tone: 'mint',
+      title: STR.map.noneTitle, text: STR.map.noneText,
       actions: [{ href: '#filter', label: STR.map.filterButton, primary: true }],
     });
   }
   return shopRows(rowItems(state, shops));
-}
-
-function daypart(hour) {
-  if (hour < 11) return 'morning';
-  if (hour < 15) return 'lunch';
-  if (hour < 17) return 'afternoon';
-  return 'night';
 }
 
 // ---------- 画面ごとの描画（HTML の文字列を返す） ----------
@@ -213,62 +214,38 @@ function renderType(state) {
 
 function noTypeEmpty() {
   return `<div class="page">${emptyTemplate({
-    title: STR.me.noTypeTitle, text: STR.me.noTypeText, tone: 'sun',
+    title: STR.me.noTypeTitle, text: STR.me.noTypeText,
     actions: [{ action: 'redo-welcome', label: STR.me.start, primary: true }],
   })}</div>`;
 }
 
-/** 今日のおすすめの順番（気分に合う店だけ、点数の高い順） */
-function todayRanking(state) {
-  const now = new Date();
-  const candidates = state.shops.filter((s) => matchesMood(s, state.mood));
-  const ranked = rankShops(candidates, {
-    now, mood: state.mood, profile: state.profile, prefs: state.prefs,
+/** 質問の答えに合うお店を、おすすめの順に並べる */
+function askRanking(state) {
+  return rankShops(askFilter(state.shops, state.ask), {
+    now: new Date(), profile: state.profile, prefs: state.prefs,
     lastRating: lastRatings(state.visits), yesterdayId: state.meta.yesterdayId,
   });
-  const pick = state.todayPickId && ranked.find((s) => s.id === state.todayPickId);
-  return pick ? [pick, ...ranked.filter((s) => s !== pick)] : ranked;
 }
 
 function renderToday(state) {
-  const now = new Date();
-  const t = jst(now);
-  const T = STR.today;
-  const ranked = todayRanking(state);
-  const info = (shop) => ({ shop, info: openInfo(shop, now) });
-  const type = typeOf(state, state.profile?.code);
+  return askTemplate({ withs: WITH, foods: FOODS, answers: state.ask, visitShop: state.visitPrompt ? shopById(state, state.visitPrompt) : null });
+}
 
-  // 毎日の「いちばん」を覚えておく（前の日と同じ店を少し下げるため）
-  const today = dayKey(now);
-  if (ranked[0] && !state.mood.appetite && !state.mood.style && state.meta.daily?.date !== today) {
-    const prev = state.meta.daily;
-    S.setMeta({ daily: { date: today, id: ranked[0].id }, yesterdayId: prev?.id || '' }, { silent: true });
-  }
-
-  let emptyHtml = '';
-  if (!ranked.length) {
-    if (state.loadError) emptyHtml = emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText, tone: 'sun' });
-    else if (!state.shops.length) emptyHtml = emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText, tone: 'sun' });
-    else emptyHtml = emptyTemplate({ title: T.noMatchTitle, text: T.noMatchText, tone: 'mint' });
-  }
-
-  const banners = {
-    visit: state.visitPrompt ? shopById(state, state.visitPrompt) : null,
-    month: visitsInMonth(state.visits, now).length && state.meta.monthDismissed !== monthKey(now) ? t.m : null,
-    compare: !!state.profile && state.types.length > 0 && state.meta.compareWeek !== weekKey(now),
-  };
-  const html = todayTemplate({
-    dateText: T.date(new Date(t.y, t.m - 1, t.d), T.dayparts[daypart(t.hour)]),
-    type: type ? { code: type.code, name: type.name } : null,
-    mood: state.mood,
-    top: ranked[0] ? info(ranked[0]) : null,
-    others: ranked.slice(1, 3).map(info),
+function renderPick(state) {
+  const { food, with: w } = state.ask;
+  // 順番は入った時に決めたまま（見ている途中で並びが変わらないように）
+  const shops = state.deck.map((id) => shopById(state, id)).filter(Boolean);
+  const emptyHtml = !booted ? '' : state.loadError
+    ? emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText })
+    : emptyTemplate({
+      dish: food || 'plate', title: STR.pick.noneTitle, text: STR.pick.noneText,
+      actions: [{ href: '#post', label: STR.pick.noneAction, primary: true }, { action: 'back', label: STR.pick.noneOther }],
+    });
+  return pickTemplate({
+    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(CAMPUS, x.shop) })),
+    label: STR.pick.label(FOODS.find((f) => f.value === food)?.label, WITH.find((o) => o.value === w)?.label),
     emptyHtml,
-    banners,
-    flip: flipNext && !reducedMotion(),
   });
-  flipNext = false;
-  return html;
 }
 
 function renderMapSide(state) {
@@ -292,7 +269,6 @@ function renderSheet(state) {
       total: state.shops.length,
       count: shops.length,
       open: shops.filter((s) => openState(s, now) === 'open').length,
-      walk: shops.length ? Math.max(...shops.map((s) => s.walkMin)) : 0,
     });
   }
   return listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops) });
@@ -303,7 +279,7 @@ function renderDetail(state) {
   if (!shop) {
     if (!state.shops.length && !state.loadError && !booted) return '<p class="boot">…</p>';
     return `<div class="page">${emptyTemplate({
-      title: STR.detail.notFoundTitle, text: STR.detail.notFoundText, tone: 'pink',
+      title: STR.detail.notFoundTitle, text: STR.detail.notFoundText,
       actions: [{ href: '#map', label: STR.detail.toMap, primary: true }],
     })}</div>`;
   }
@@ -323,11 +299,11 @@ function renderVisit(state) {
   if (!shop || !state.visitDraft) {
     if (!booted) return '<p class="boot">…</p>';
     return `<div class="page">${emptyTemplate({
-      title: STR.visit.notFound, text: STR.detail.notFoundText, tone: 'pink',
+      title: STR.visit.notFound, text: STR.detail.notFoundText,
       actions: [{ href: '#map', label: STR.detail.toMap, primary: true }],
     })}</div>`;
   }
-  return visitTemplate({ shop, draft: state.visitDraft, now: new Date() });
+  return visitTemplate({ shop, draft: state.visitDraft });
 }
 
 function renderSaved(state) {
@@ -340,13 +316,13 @@ function renderSaved(state) {
   let emptyHtml = '';
   if (tab === 'want' && !shops.length) {
     emptyHtml = list
-      ? emptyTemplate({ title: Sv.listEmptyTitle, text: Sv.listEmptyText, tone: groupTone(list.group) })
-      : emptyTemplate({ title: Sv.wantEmptyTitle, text: Sv.wantEmptyText, tone: 'pink', actions: [{ href: '#map', label: Sv.findNearby, primary: true }] });
+      ? emptyTemplate({ title: Sv.listEmptyTitle, text: Sv.listEmptyText })
+      : emptyTemplate({ dish: 'don', title: Sv.wantEmptyTitle, text: Sv.wantEmptyText, actions: [{ href: '#today', label: Sv.findNearby, primary: true }] });
   }
   if (tab === 'went' && !visits.length) {
     emptyHtml = emptyTemplate({
-      title: Sv.wentEmptyTitle, text: Sv.wentEmptyText, tone: 'sun',
-      actions: [{ href: '#map', label: Sv.findNearby, primary: true }, { action: 'pick-shop', label: Sv.addPast }],
+      dish: 'men', title: Sv.wentEmptyTitle, text: Sv.wentEmptyText,
+      actions: [{ href: '#today', label: Sv.findNearby, primary: true }, { action: 'pick-shop', label: Sv.addPast }],
     });
   }
   return savedTemplate({
@@ -355,7 +331,7 @@ function renderSaved(state) {
     wentCount: state.visits.length,
     lists: state.lists,
     currentList: state.savedList,
-    shops,
+    items: rowItems(state, shops),
     visits,
     emptyHtml,
     warning: state.storageOk ? '' : STR.common.storageError,
@@ -373,12 +349,12 @@ function renderCompare(state) {
 
 function renderMe(state) {
   const type = typeOf(state, state.profile?.code);
-  if (!type) return noTypeEmpty();
-  const max = state.profile.budgetMax;
+  const max = state.profile?.budgetMax;
   return meTemplate({
     type,
     stats: meStats(state.visits, state.saved),
     balance: balance(state.profile, state.prefs),
+    month: jst().m,
     budgetText: STR.me.budgetValue[max ?? 'any'] || STR.yen(max),
     changed: typeMayHaveChanged(state.profile, state.prefs),
     warning: state.storageOk ? '' : STR.common.storageError,
@@ -391,11 +367,16 @@ function renderMonth(state) {
   const t = jst(now);
   if (!summary) {
     return `<div class="page">${emptyTemplate({
-      title: STR.month.emptyTitle, text: STR.month.emptyText, tone: 'sun',
+      title: STR.month.emptyTitle, text: STR.month.emptyText,
       actions: [{ href: '#today', label: STR.month.toToday, primary: true }],
     })}</div>`;
   }
-  return monthTemplate({ y: t.y, m: t.m, summary, typeName: typeOf(state, state.profile?.code)?.name || '' });
+  return monthTemplate({ m: t.m, summary, dishes: monthDishes(state, now) });
+}
+
+/** その月に食べたお皿の絵（新しい順） */
+function monthDishes(state, now) {
+  return visitsInMonth(state.visits, now).sort((a, b) => b.at - a.at).map((v) => dishOf(shopById(state, v.shopId)));
 }
 
 function renderPost(state) {
@@ -438,7 +419,7 @@ function render(state, changed) {
   else delete els.mapview.dataset.maproute;
 
   const current = route.name === 'shop' || route.name === 'visit' ? lastTabName : route.name;
-  setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName, post: STR.tabs.post }));
+  setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
   const showPage = screen.view === 'page' || (wide && screen.split);
@@ -449,12 +430,6 @@ function render(state, changed) {
     }
   }
 
-  // PC の右の列：地図を出さない画面では、おすすめのカード
-  if (wide && !screen.split) {
-    const type = typeOf(state, state.profile?.code);
-    const top = state.shops.length ? todayRanking(state)[0] : null;
-    setHtml(els.aside, asideTemplate({ type: ['me', 'type'].includes(route.name) ? null : type, hasType: !!type, top, showPost: route.name !== 'post' }));
-  }
   renderMapPane(state, screen, wide);
   renderOverlay(state);
   renderDialog(state);
@@ -535,6 +510,7 @@ async function ensureMap() {
       onMapClick: () => S.selectShop(null),
       onFailure: (reason) => S.setMapStatus('unavailable', reason),
       onCampusMove: () => renderPinEdit(),
+      rings: [5, 10].map((min) => ({ meters: walkRadius(min), label: STR.map.ring(min) })),
     });
     els.mapStage.append(el);
     if (S.getState().mapStatus !== 'unavailable') S.setMapStatus('ready');
@@ -564,7 +540,7 @@ function pinOf(shop) {
   const price = shopPrice(shop);
   return {
     label: closed ? STR.map.pinClosed : (price !== null ? STR.yen(price) : shop.name),
-    color: closed ? '' : (GROUPS[shop.group]?.color || '--c-surface-2'),
+    iconName: dishOf(shop),
     closed,
   };
 }
@@ -687,13 +663,6 @@ function downloadText(text, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function bounce(el) {
-  if (!el || reducedMotion()) return;
-  el.classList.remove('is-bounce');
-  void el.offsetWidth;
-  el.classList.add('is-bounce');
-}
-
 function toggleArr(arr, v) { return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]; }
 
 // ---------- 操作 ----------
@@ -703,7 +672,6 @@ const handlers = {
   // 保存・リスト
   'toggle-save': ({ id }) => {
     const nowSaved = S.toggleSaved(id);
-    requestAnimationFrame(() => bounce(document.querySelector(`.savebtn[data-id="${CSS.escape(id)}"]`)));
     if (!S.getState().storageOk) { showToast(STR.common.storageError); return; }
     showToast(nowSaved ? STR.detail.savedToast : STR.detail.unsavedToast,
       nowSaved ? { action: { action: 'pick-list', id, label: STR.detail.addToList } } : {});
@@ -739,30 +707,36 @@ const handlers = {
     closeDialog();
     S.resetAll();
     showToast(STR.dialog.resetDone);
-    replaceRoute('#welcome');
+    replaceRoute('#today');
   },
+  'go-saved': ({ tab }) => { S.setSavedTab(tab); location.hash = '#saved'; },
   'redo-welcome': () => { S.setWelcome({ step: 0, answers: {} }); location.hash = '#welcome'; },
 
-  // 今日
-  mood: ({ row, value }) => {
-    const mood = { ...S.getState().mood };
-    mood[row] = mood[row] === value ? '' : value;
-    S.setMood(mood);
+  // ホーム
+  'ask-with': ({ value }) => {
+    const { ask } = S.getState();
+    S.setAsk({ ...ask, with: ask.with === value ? '' : value });
   },
-  omakase: () => {
+  'ask-food': ({ value }, el) => {
+    S.setAsk({ ...S.getState().ask, food: value });
     const st = S.getState();
-    const ranked = todayRanking(st).filter((s) => openState(s) !== 'closed').slice(0, 5);
-    if (!ranked.length) return;
-    const pool = ranked.length > 1 ? ranked.filter((s) => s.id !== todayRanking(st)[0]?.id) : ranked;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    flipNext = true;
-    S.setTodayPick(pick.id);
-    showToast(STR.today.omakaseDone(pick.name));
+    const ids = askRanking(st).map((s) => s.id);
+    // きょう最初に出したお店を覚えて、あしたは少し下げる（毎日同じにならないように）
+    const today = dayKey();
+    if (ids.length && st.meta.daily?.date !== today) S.setMeta({ daily: { date: today, id: ids[0] }, yesterdayId: st.meta.daily?.id || '' }, { silent: true });
+    S.setDeck(ids);
+    delete scrollMemory.pick;
+    zoomFrom = value ? el : null;
+    location.hash = '#pick';
   },
-  'dismiss-banner': ({ banner }) => {
-    if (banner === 'visit') S.setVisitPrompt(null);
-    if (banner === 'month') S.setMeta({ monthDismissed: monthKey() });
-    if (banner === 'compare') S.setMeta({ compareWeek: weekKey() });
+  'dismiss-visit': () => S.setVisitPrompt(null),
+  'share-shop': async ({ id }) => {
+    const shop = shopById(S.getState(), id);
+    const url = location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: shop?.name, url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+    }
+    if (await copyText(url)) showToast(STR.detail.shareCopied);
   },
 
   // マップ
@@ -821,7 +795,6 @@ const handlers = {
     const extra = d.other.trim();
     S.addVisit({ shopId: d.shopId, shopName: shop?.name || '', rating: d.rating, items: extra && !d.items.includes(extra) ? [...d.items, extra] : d.items, note: d.note.trim() });
     if (st.visitPrompt === d.shopId) S.setVisitPrompt(null);
-    confetti();
     showToast(S.getState().storageOk ? STR.visit.done : STR.common.storageError);
     goBack();
   },
@@ -859,11 +832,10 @@ const handlers = {
     if (!type) return;
     try {
       const canvas = await drawTypeCard({
-        label: `${STR.welcome.resultLabel}・${type.code}`, name: type.name, axes: type.axes, catchText: type.catch,
-        dishName: type.dish, desc: type.desc, tone: groupTone(groupOfType(type.code)), footer: STR.siteName,
+        label: STR.me.typeLabel(), name: type.name, code: type.code, catchText: type.catch, dish: dishOfFood(type.dish) || 'plate', tone: toneOf(dishOfFood(type.dish) || 'plate'), footer: STR.siteName,
       });
-      await saveCanvas(canvas, `kinugasa-gohan-type-${type.code}.png`);
-      showToast(STR.welcome.imageSaved);
+      const result = await shareCanvas(canvas, `kinugasa-gohan-type-${type.code}.png`, type.name);
+      if (result === 'saved') showToast(STR.welcome.imageSaved);
     } catch (err) {
       console.warn(err);
       showToast(STR.welcome.imageFailed);
@@ -970,17 +942,13 @@ async function monthImage(mode) {
   const M = STR.month;
   try {
     const canvas = await drawMonthCard({
-      title: M.cardTitle(t.y, t.m),
+      title: M.title(t.m),
       count: summary.shopCount,
       countUnit: M.countUnit,
-      top: [M.topShop, summary.topShop.name, M.topCount(summary.topCount)],
-      facts: [
-        [M.style, M.styleValue[summary.topStyle] || summary.topStyle],
-        [M.firstTastes, M.firstValue(summary.firstTastes)],
-      ],
-      typeName: typeOf(st, st.profile?.code)?.name || '',
+      topLabel: M.topShop,
+      topShop: summary.topShop.name,
+      dishes: monthDishes(st, now),
       footer: M.footer,
-      image: summary.topShop.picks?.[0]?.image || '',
     });
     const fileName = M.fileName(t.y, t.m);
     const result = mode === 'share' ? await shareCanvas(canvas, fileName, M.shareTitle(t.m)) : await saveCanvas(canvas, fileName);
@@ -1098,7 +1066,8 @@ function checkVisitPrompt() {
 // ---------- 起動 ----------
 async function boot() {
   S.initStorage();
-  useInlineSprite(await loadIconSprite());
+  const [icons] = await Promise.all([loadIconSprite(), loadIconSprite('assets/dishes.svg')]);
+  useInlineSprite(icons);
   if (USE_SAMPLE) document.body.insertAdjacentHTML('beforeend', `<span class="sample-badge">${esc(STR.sampleBadge)}</span>`);
 
   const root = els.app;
@@ -1117,9 +1086,6 @@ async function boot() {
 
   S.subscribe(render);
 
-  // はじめて開いた人は、はじめの5問へ
-  const st = S.getState();
-  if (!st.profile && (!location.hash || location.hash === '#today')) history.replaceState(null, '', '#welcome');
   history.replaceState({ kgmDepth: 0 }, '');
   window.addEventListener('hashchange', onHashChange);
   enterRoute(parseRoute(location.hash));

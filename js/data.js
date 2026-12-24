@@ -109,6 +109,9 @@ export function distanceMeters(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/** 徒歩○分で行ける直線距離（m）。地図の輪に使う */
+export function walkRadius(min) { return (min * WALK_M_PER_MIN) / WALK_FACTOR; }
+
 /** 徒歩何分：直線距離 × 1.3 ÷ 分速80m（最低1分） */
 export function walkMinutes(meters) {
   return Math.max(1, Math.round((meters * WALK_FACTOR) / WALK_M_PER_MIN));

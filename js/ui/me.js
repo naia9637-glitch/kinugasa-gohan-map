@@ -1,58 +1,40 @@
 // ui/me.js — わたし
 import { esc, icon } from './dom.js';
-import { dishTemplate } from './dish.js';
-import { groupOfType, groupTone } from '../groups.js';
+import { dishSvg } from './art.js';
+import { dishOfFood, toneOf } from '../dishes.js';
 import { STR } from '../strings.js';
 
 const M = STR.me;
 
-function bar(left, right, pos, id, tone) {
-  return `<div class="balance__row">
-    <div class="balance__words"><span>${esc(left)}</span><span>${esc(right)}</span></div>
-    <div class="balance__track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pos}" aria-label="${esc(M.balanceValue(left, right, pos))}" data-balance="${id}">
-      <span class="balance__fill tone--${tone}" style="--pos:${pos}%"></span>
-      <span class="balance__knob" style="--pos:${pos}%"></span>
-    </div>
-  </div>`;
+function bar(left, right, pos, id) {
+  return `<div class="balance"><span>${esc(left)}</span>
+    <div class="balance__track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pos}" aria-label="${esc(M.balanceValue(left, right, pos))}" data-balance="${id}"><i style="--pos:${pos}%"></i></div>
+    <span>${esc(right)}</span></div>`;
+}
+function row({ href, action, label, value = '' }) {
+  const inner = `<span>${esc(label)}</span>${value ? `<small>${esc(value)}</small>` : ''}${icon('chevron-right', 'icon--sm')}`;
+  return `<li>${href ? `<a class="setrow" href="${esc(href)}">${inner}</a>` : `<button type="button" class="setrow" data-action="${esc(action)}">${inner}</button>`}</li>`;
 }
 
-function row(href, action, label, value = '', danger = false) {
-  const inner = `<span class="setrow__label">${esc(label)}</span>${value ? `<span class="setrow__value">${esc(value)}</span>` : ''}${icon('chevron-right', 'setrow__chev')}`;
-  return `<li>${href
-    ? `<a class="setrow" href="${esc(href)}">${inner}</a>`
-    : `<button type="button" class="setrow ${danger ? 'setrow--danger' : ''}" data-action="${esc(action)}">${inner}</button>`}</li>`;
-}
-
-/** props: { type, stats, balance, budgetText, changed, warning } */
-export function meTemplate({ type, stats, balance, budgetText, changed, warning }) {
-  const tone = groupTone(groupOfType(type.code));
-  return `<div class="page page--me me">
-    <section class="mepanel tone--${tone}">
-      <div class="mepanel__text">
-        <p class="mepanel__label">${esc(M.typeLabel(type.code))}</p>
-        <h1 class="mepanel__name">${esc(type.name)}</h1>
-        <a class="btn btn--light btn--sm" href="#type">${esc(M.seeType)}</a>
-      </div>
-      ${dishTemplate({ size: 'md', onColor: true, alt: type.dish })}
-    </section>
-    ${warning ? `<p class="notice">${esc(warning)}</p>` : ''}
-    ${changed ? `<div class="banner tone--sun"><a class="banner__link" href="#welcome" data-action="redo-welcome"><span class="banner__title">${esc(M.typeChanged)}</span>${icon('chevron-right', 'banner__chev')}</a></div>` : ''}
-    <div class="stats">
-      <div class="stat tone--sun"><span class="stat__num">${stats.visitedShops}<small>${esc(M.unitShop)}</small></span><span class="stat__label">${esc(M.visitedShops)}</span></div>
-      <div class="stat tone--pink"><span class="stat__num">${stats.saved}<small>${esc(M.unitShop)}</small></span><span class="stat__label">${esc(M.savedShops)}</span></div>
-      <div class="stat tone--white"><span class="stat__num">${stats.thisMonth}<small>${esc(M.unitTimes)}</small></span><span class="stat__label">${esc(M.thisMonth)}</span></div>
-    </div>
-    <section class="card balance">
-      <h2 class="card__title">${esc(M.balance)}<small>${esc(M.balanceNote)}</small></h2>
-      ${bar(M.gaLeft, M.gaRight, balance.ga, 'ga', tone)}
-      ${bar(M.btLeft, M.btRight, balance.bt, 'bt', tone)}
-    </section>
-    <ul class="card setrows">
-      ${row('#compare', '', M.rows.compare)}
-      ${row('', 'open-budget', M.rows.budget, budgetText)}
-      ${row('#post', '', M.rows.post)}
-      ${row('', 'redo-welcome', M.rows.redo)}
-      ${row('', 'open-reset', M.rows.reset, '', true)}
-    </ul>
+/** props: { type|null, stats, balance, budgetText, changed, month, warning } */
+export function meTemplate({ type, stats, balance, budgetText, changed, month, warning }) {
+  const R = M.rows;
+  const dish = type ? (dishOfFood(type.dish) || 'plate') : 'don';
+  const rows = [
+    stats.thisMonth ? { href: '#month', label: R.month(month) } : null,
+    { href: '#compare', label: R.compare },
+    type ? { action: 'open-budget', label: R.budget, value: budgetText } : null,
+    type ? { action: 'redo-welcome', label: changed ? M.typeChanged : R.redo } : null,
+    { action: 'open-reset', label: R.reset },
+  ].filter(Boolean);
+  const stat = (tab, n, unit, label) => `<button type="button" class="stat" data-action="go-saved" data-tab="${tab}" data-id="${esc(label)}"><b>${n}<small>${esc(unit)}</small></b>${esc(label)}</button>`;
+  return `<div class="me">
+    ${type
+      ? `<a class="me__type tone--${toneOf(dish)}" href="#type"><span>${esc(type.code)}</span><h1>${esc(type.name)}</h1>${dishSvg(dish)}</a>`
+      : `<button type="button" class="me__type tone--sun" data-action="redo-welcome"><span>${esc(M.noTypeText)}</span><h1>${esc(M.start)}</h1>${dishSvg(dish)}</button>`}
+    ${warning ? `<p class="warn">${esc(warning)}</p>` : ''}
+    <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
+    ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
+    <ul class="setrows">${rows.map(row).join('')}</ul>
   </div>`;
 }

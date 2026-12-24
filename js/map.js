@@ -3,12 +3,12 @@
 //
 // 使い方：
 //   await initMap({ apiKey, mapId, center, campusLabel, onPinClick, onMapClick, onFailure })
-//   setMarkers(shops, pinOf)          店のピンを立てる。pinOf(shop) → { label, color（tokens.css の変数名）, closed }
+//   setMarkers(shops, pinOf)          店のピンを立てる。pinOf(shop) → { label, closed, iconName }
 //   showOnly(ids)                     見せるピンを絞る
 //   attachTo(element)                 地図をその要素の中へ動かす（地図は1つを使い回す）
 //   focus({lat,lng}, zoom) / setActive(id) / showUserLocation()
 
-import { createShopPin, createCampusPin, createUserPin, setCampusOffset } from './ui/pin.js';
+import { createShopPin, createCampusPin, createUserPin, createRingLabel, setCampusOffset } from './ui/pin.js';
 import { CAMPUS_PIN, CAMPUS_PIN_OFFSET, CAMPUS_LABEL_MIN_ZOOM } from './campus.js';
 
 let map = null;
@@ -72,13 +72,13 @@ function watchForErrors(el) {
   obs.observe(el, { childList: true, subtree: true });
 }
 
-export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, wide = false, pinEdit = false, onPinClick, onMapClick, onFailure, onCampusMove }) {
+export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, wide = false, pinEdit = false, onPinClick, onMapClick, onFailure, onCampusMove, rings = [] }) {
   onFailureCb = onFailure || onFailureCb;
   // キーが使えないとき（制限・無効・請求の問題など）に Google が呼ぶ関数
   window.gm_authFailure = () => { if (!placesBusy) fail('auth'); };
 
   await loadMapsScript(apiKey);
-  const [{ Map: GMap }, { AdvancedMarkerElement }] = await Promise.all([
+  const [{ Map: GMap, Circle }, { AdvancedMarkerElement }] = await Promise.all([
     google.maps.importLibrary('maps'),
     google.maps.importLibrary('marker'),
   ]);
@@ -123,6 +123,13 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, w
     campusMarker.addListener('dragend', () => onCampusMove?.(campusPosition()));
   }
 
+  // 徒歩○分で行ける範囲の輪（rings: [{ meters, label }]）
+  rings.forEach(({ meters, label }) => {
+    if (Circle) new Circle({ map, center, radius: meters, strokeColor: readToken('--c-ink'), strokeOpacity: 0.55, strokeWeight: 1.5, fillOpacity: 0, clickable: false });
+    const south = { lat: center.lat - meters / 111320, lng: center.lng };
+    new AdvancedMarker({ map, position: south, content: createRingLabel(label), zIndex: 1 });
+  });
+
   markers.clear();
   pinClickCb = onPinClick || pinClickCb;
   return mapEl;
@@ -152,10 +159,7 @@ export function setMarkers(shops, pinOf) {
   markers.clear();
   shops.forEach((shop) => {
     const p = pinOf(shop);
-    const el = createShopPin({ shop, label: p.label, closed: p.closed });
-    // ピンの色は tokens.css の値を読んで使う（tokens.css を変えるとピンも変わる）
-    // 色は店ごとに変わる値なので、インラインの CSS 変数で入れる（例外）
-    if (p.color) el.style.setProperty('--pin-fill', readToken(p.color));
+    const el = createShopPin({ shop, ...p });
     const marker = new AdvancedMarker({ map, position: { lat: shop.lat, lng: shop.lng }, title: shop.name, content: el });
     marker.addListener('click', () => pinClickCb(shop.id));
     markers.set(shop.id, { marker, el });

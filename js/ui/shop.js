@@ -1,43 +1,37 @@
-// ui/shop.js — お店の小さな部品（タグ・味のグループ・推しの品）
+// ui/shop.js — お店の小さな部品（徒歩と営業の1行・品と値段・保存のボタン）
 import { esc, icon } from './dom.js';
-import { GROUPS, groupTone } from '../groups.js';
 import { STR } from '../strings.js';
 
 const C = STR.common;
 
-/** 味のグループのタグ（色の点＋言葉）。グループが無い店は出さない */
-export function groupTag(shop) {
-  if (!shop.group) return '';
-  return `<span class="gtag"><span class="gtag__dot tone--${groupTone(shop.group)}" aria-hidden="true"></span>${esc(GROUPS[shop.group].label)}</span>`;
-}
-
-/** 営業の状態の短い言葉 */
+/** 営業の状態の短い言葉。分からないときは空 */
 export function openText(info) {
   if (info.state === 'open') return info.until ? C.openUntil(info.until) : C.open;
   if (info.state === 'closed') return info.next ? C.opensAt(info.next) : C.closed;
   return C.unknown;
 }
 
-/** 徒歩・営業・支払い・学割の小さなタグ */
-export function shopTags(shop, info, { max = 3 } = {}) {
-  const tags = [C.walk(shop.walkMin)];
-  if (info.state === 'open') tags.push(C.open);
-  else if (info.state === 'closed') tags.push(info.next ? C.opensAt(info.next) : C.closed);
-  if (/現金のみ/.test(String(shop.payment || ''))) tags.push(C.cashOnly);
-  if (String(shop.studentDiscount || '').trim()) tags.push(C.discount);
-  return `<span class="tags">${tags.slice(0, max).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</span>`;
+/** 徒歩○分と営業の状態（1行の文字） */
+export function shopMeta(shop, info) {
+  return `<span class="meta"><span>${esc(C.walk(shop.walkMin))}</span>${openText(info) ? `<span class="${info.state === 'closed' ? 'is-closed' : ''}">${esc(openText(info))}</span>` : ''}</span>`;
 }
 
-/** 推しの品と値段（例「衣笠丼 800円」） */
+/** 品と値段（例「衣笠丼 800円」） */
 export function pickLine(shop) {
   const p = shop.picks[0];
   if (!p) return shop.genre ? esc(shop.genre) : '';
-  return `${esc(p.item)}${p.price !== null ? `<span class="price">${esc(STR.yen(p.price))}</span>` : ''}`;
+  return `${esc(p.item)}${p.price !== null ? ` <span class="price">${esc(STR.yen(p.price))}</span>` : ''}`;
 }
 
-/** 保存のしおりのボタン */
-export function saveButton(shop, saved, { extra = '', longpress = false } = {}) {
+/** 写真があるときだけ出す。無いときは場所も取らない */
+export function photo(shop, cls) {
+  const p = shop.picks?.find((x) => x.image);
+  return p ? `<img class="${cls}" src="${esc(p.image)}" alt="${esc(p.item)}" loading="lazy" decoding="async">` : '';
+}
+
+/** 保存のしおり。アイコンだけだと意味が伝わりにくいので、文字も必ず出す */
+export function saveButton(shop, saved, { extra = '' } = {}) {
   const label = saved ? STR.detail.unsave : STR.detail.save;
-  return `<button type="button" class="savebtn ${saved ? 'is-saved' : ''} ${extra}" data-action="toggle-save" data-id="${esc(shop.id)}"
-    ${longpress ? 'data-longpress="pick-list"' : ''} aria-pressed="${saved}" aria-label="${esc(`${shop.name}：${label}`)}">${icon('bookmark', saved ? 'icon--filled' : '')}</button>`;
+  return `<button type="button" class="iconbtn savebtn ${saved ? 'is-saved' : ''} ${extra}" data-action="toggle-save" data-id="${esc(shop.id)}"
+    data-longpress="pick-list" aria-pressed="${saved}" aria-label="${esc(`${shop.name}：${label}`)}">${icon('bookmark', saved ? 'icon--filled' : '')}<span>${esc(saved ? STR.detail.saved : STR.detail.save)}</span></button>`;
 }

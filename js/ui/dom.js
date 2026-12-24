@@ -14,9 +14,9 @@ export const isBlank = (v) =>
 export const ICON_SPRITE = 'assets/icons.svg';
 
 /** assets/icons.svg を読み込んで、ページの先頭に見えない形で入れる */
-export async function loadIconSprite() {
+export async function loadIconSprite(url = ICON_SPRITE) {
   try {
-    const res = await fetch(ICON_SPRITE);
+    const res = await fetch(url);
     if (!res.ok) throw new Error(res.status);
     const holder = document.createElement('div');
     holder.className = 'sprite';

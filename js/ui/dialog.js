@@ -1,6 +1,6 @@
 // ui/dialog.js — 画面の上に重ねる小さな箱（リストを作る・リストに入れる・店をえらぶ・予算・すべて消す）
 import { esc, icon } from './dom.js';
-import { GROUPS, GROUP_IDS, groupTone } from '../groups.js';
+import { LIST_COLORS, listTone } from '../groups.js';
 import { STR } from '../strings.js';
 
 const D = STR.dialog;
@@ -21,9 +21,9 @@ export function newListDialog({ name = '', group = 'tomato' }) {
   const body = `<label class="field"><span class="field__label">${esc(D.listName)}</span>
       <input class="field__input" type="text" id="dlg-list-name" data-input="dialog-name" value="${esc(name)}" placeholder="${esc(D.listNamePlaceholder)}" maxlength="20" autocomplete="off"></label>
     <fieldset class="fsec"><legend class="fsec__label">${esc(D.listColor)}</legend>
-      <div class="swatches" role="radiogroup" aria-label="${esc(D.listColor)}">${GROUP_IDS.map((g) => {
+      <div class="swatches" role="radiogroup" aria-label="${esc(D.listColor)}">${Object.entries(LIST_COLORS).map(([g, c]) => {
         const on = group === g;
-        return `<button type="button" role="radio" aria-checked="${on}" class="swatch tone--${groupTone(g)} ${on ? 'is-on' : ''}" data-action="dialog-color" data-value="${g}" aria-label="${esc(GROUPS[g].label)}">${on ? icon('check', 'icon--sm') : ''}</button>`;
+        return `<button type="button" role="radio" aria-checked="${on}" class="swatch mark--${c.tone} ${on ? 'is-on' : ''}" data-action="dialog-color" data-value="${g}" aria-label="${esc(c.label)}">${on ? icon('check') : ''}</button>`;
       }).join('')}</div></fieldset>`;
   return frame(D.newListTitle, body, `<button type="button" class="btn btn--primary btn--block" data-action="dialog-create-list">${esc(D.create)}</button>`);
 }
@@ -33,11 +33,11 @@ export function pickListDialog({ lists, shopId }) {
     ? `<ul class="picklist">${lists.map((l) => {
       const on = l.shopIds.includes(shopId);
       return `<li><button type="button" role="checkbox" aria-checked="${on}" class="picklist__row" data-action="dialog-toggle-list" data-id="${esc(l.id)}">
-        <span class="picklist__dot tone--${groupTone(l.group)}" aria-hidden="true"></span><span class="picklist__name">${esc(l.name)}</span>
+        <i class="mark mark--${listTone(l.group)}"></i><span class="picklist__name">${esc(l.name)}</span>
         <span class="checkbox ${on ? 'is-on' : ''}" aria-hidden="true">${on ? icon('check', 'icon--sm') : ''}</span></button></li>`;
     }).join('')}</ul>`
     : `<p class="dialog__text">${esc(D.noLists)}</p>`;
-  const foot = `<button type="button" class="btn btn--light" data-action="new-list" data-then="${esc(shopId)}">${icon('plus', 'icon--sm')}${esc(D.newListInline)}</button>
+  const foot = `<button type="button" class="btn" data-action="new-list" data-then="${esc(shopId)}">${icon('plus', 'icon--sm')}${esc(D.newListInline)}</button>
     <button type="button" class="btn btn--primary" data-action="close-dialog">${esc(D.pickListDone)}</button>`;
   return frame(D.pickListTitle, body, foot);
 }
@@ -66,6 +66,6 @@ export function budgetDialog({ value }) {
 
 export function resetDialog() {
   return frame(D.resetTitle, `<p class="dialog__text">${esc(D.resetText)}</p>`,
-    `<button type="button" class="btn btn--light" data-action="close-dialog">${esc(STR.common.cancel)}</button>
-     <button type="button" class="btn btn--danger" data-action="confirm-reset">${esc(D.resetConfirm)}</button>`, { danger: true });
+    `<button type="button" class="btn" data-action="close-dialog">${esc(STR.common.cancel)}</button>
+     <button type="button" class="btn btn--primary" data-action="confirm-reset">${esc(D.resetConfirm)}</button>`, { danger: true });
 }

@@ -1,34 +1,18 @@
-/* shop.css — お店の一覧の1行・保存のしおり */
-.rows { display: grid; }
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-bottom: 1px solid var(--c-line); /* 一覧の区切り線（例外） */
-}
-.row__link { display: flex; flex: 1; align-items: center; gap: var(--sp-4); min-width: 0; padding: var(--sp-3) 0; }
-.row__text { display: grid; gap: 2px; min-width: 0; }
-.row__name { font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: var(--lh-tight); }
-.row__pick { font-size: var(--fs-md); font-weight: var(--fw-bold); }
-.row__pick, .row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .tags { margin-top: 4px; }
-.row--closed .row__link { opacity: 0.55; }
-
-.savebtn {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  flex: none;
-  border-radius: 50%;
-  color: var(--c-ink);
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.savebtn.is-bounce .icon { animation: bounce 420ms var(--ease-spring); }
-@keyframes bounce {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.35) translateY(-3px); }
-  70% { transform: scale(0.92); }
-  100% { transform: scale(1); }
-}
+/* shop.css — お店の一覧の1行と、徒歩・営業の文字 */
+.row { display: flex; align-items: stretch; }
+.row__link { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.row__link:active { background: var(--c-fill); }
+.row__text { display: grid; flex: 1; min-width: 0; line-height: 1.5; }
+.row__name { font-weight: 800; font-size: var(--fs-md); }
+.row__name, .row__pick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__pick { font-size: var(--fs-sm); }
+.row--closed .thumb { opacity: 0.45; }
+.row__save { align-self: center; margin-right: calc(var(--sp-2) * -1); }
+.row--closed .row__name, .row--closed .row__pick { color: var(--c-ink-sub); }
+.meta { display: flex; flex-wrap: wrap; column-gap: 1em; font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.price { white-space: nowrap; font-weight: 700; }
+.mark { width: 14px; height: 14px; flex: none; border-radius: 50%; }
+.mark--red { background: var(--c-list-red); }
+.mark--yellow { background: var(--c-list-yellow); }
+.mark--green { background: var(--c-list-green); }
+.mark--blue { background: var(--c-list-blue); }

@@ -1,63 +1,8 @@
-/* chip.css — チップ（高さ40px、押せる範囲は44px）。選んだら黒＋チェック */
-.chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--chip-h);
-  margin: 2px 0;
-  padding: 0 var(--sp-4);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-  color: var(--c-ink);
-  font-size: var(--fs-md);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-/* 見た目は40px、押せる範囲は上下に2pxずつ広げて44px */
-.chip::after { content: ""; position: absolute; inset: -2px 0; }
-.chip.is-on { background: var(--c-ink); color: var(--c-bg); }
-.chip--white { background: var(--c-surface); }
-.chip--soft { background: var(--c-surface-2); }
-.chip--float { box-shadow: var(--sh-float); }
-
-/* 小さなタグ（徒歩○分・営業中など。押せない） */
-.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: var(--r-pill);
-  background: var(--c-bg);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-  line-height: 1.4;
-}
-.tag--genre { background: var(--c-surface); }
-
-/* 味のグループのタグ（色の点＋言葉）。店名の所は色にしない */
-.gtag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.gtag__dot { width: 10px; height: 10px; flex: none; border-radius: 50%; }
-
-.price { display: inline-block; margin-left: 0.5em; font-weight: var(--fw-black); white-space: nowrap; }
-
-/* 件数の赤い丸 */
-.badge {
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: var(--r-pill);
-  background: var(--c-tomato);
-  color: var(--c-ink);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-black);
-  line-height: 1;
-}
-
-/* 横に並ぶチップの段（はみ出したら横スクロール） */
-.chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 2px var(--gutter) 6px; scrollbar-width: none; }
+/* chip.css — 選べる物。選ぶと黒 */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-press); background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; line-height: var(--lh-tight); white-space: nowrap; transition: scale 120ms var(--ease-out); }
+.chip:active { scale: 0.94; }
+.chip--float { background: var(--c-bg); }
+.chip.is-on, .segment__opt.is-on { background: var(--c-ink); color: var(--c-bg); }
+.chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 0 var(--gutter); scrollbar-width: none; }
 .chiprow::-webkit-scrollbar { display: none; }
+.badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--c-tomato); font-size: var(--fs-xs); font-weight: 800; line-height: 1; }

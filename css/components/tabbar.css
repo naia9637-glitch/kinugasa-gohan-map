@@ -1,32 +1,8 @@
-/* tabbar.css — メニューバー。白い面、上にだけ1pxの区切り線 */
-.tabbar {
-  background: var(--c-surface);
-  border-top: 1px solid var(--c-line);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.tabbar__inner { display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar-h); }
-.tabbar__tab {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  min-height: var(--tap);
-  color: var(--c-ink-mute);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-}
-.tabbar__tab.is-current { color: var(--c-ink); font-weight: var(--fw-black); }
-.tabbar__tab.is-current .icon { stroke-width: 2.4; }
-.tabbar__tab.is-current::after {
-  content: "";
-  position: absolute;
-  bottom: 5px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--c-tomato);
-}
-.tabbar__label { line-height: 1.3; }
-/* ロゴと「投稿する」は PC の左の列だけ（wide.css） */
-.tabbar__brand, .tabbar__post { display: none; }
+/* tabbar.css — メニュー。どの画面でも同じ場所・同じ順番 */
+.tabbar { background: var(--c-bg); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar__inner { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar-h); }
+.tabbar__tab { display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--c-ink-sub); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; }
+.tabbar__tab .icon { width: 26px; height: 26px; }
+.tabbar__tab:active .icon { scale: 0.85; }
+.tabbar__tab.is-current { color: var(--c-ink); }
+.tabbar__brand { display: none; } /* PC だけ（wide.css） */

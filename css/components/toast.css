@@ -1,26 +1,4 @@
-/* toast.css — 下に少しだけ出る通知（墨色の面に生成りの文字） */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--sp-4));
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  width: max-content;
-  max-width: calc(100vw - var(--gutter) * 2);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);
-  min-height: 52px;
-  border-radius: var(--r-tile);
-  background: var(--c-ink);
-  color: var(--c-bg);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 12px);
-  transition: opacity var(--dur-fast), transform var(--dur-sheet) var(--ease-spring);
-}
-.toast:not(:has(.toast__action)) { padding-right: var(--sp-5); }
-.toast.is-visible { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
-.toast__action { min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-pill); background: var(--c-bg); color: var(--c-ink); font-weight: var(--fw-black); white-space: nowrap; }
+/* toast.css — 押した結果を知らせる短い文 */
+.toast { position: fixed; left: var(--gutter); right: var(--gutter); bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 56px; padding: 4px 4px 4px var(--sp-5); border-radius: var(--r-press); background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; visibility: hidden; translate: 0 24px; transition: translate 260ms var(--ease-pop); }
+.toast.is-visible { visibility: visible; translate: 0 0; }
+.toast__action { min-height: 48px; padding: 0 var(--sp-4); border-radius: var(--r-press); background: var(--c-sun); color: var(--c-ink); font-weight: 800; white-space: nowrap; }

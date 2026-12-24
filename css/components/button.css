@@ -1,75 +1,20 @@
-/* button.css — ボタン。主ボタン（コバルト）は1画面に1つ。押すと0.97倍に縮む */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  min-height: var(--btn-h);
-  padding: 0 var(--sp-6);
-  border-radius: var(--r-pill);
-  font-size: var(--fs-md);
-  font-weight: var(--fw-black);
-  line-height: var(--lh-tight);
-  text-align: center;
-  white-space: nowrap;
-  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast);
-}
-.btn:active:not(:disabled), .iconbtn:active, .tile:active, .fab:active,
-.savebtn:active, .listtile:active, .vscard:active { transform: scale(var(--press-scale)); }
-.chip:active, .segment__opt:active, .switchrow:active .switch { transform: scale(var(--press-scale-small)); }
+/* button.css — ボタン。黒＝次にすること、グレー＝それ以外 */
+.btn { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 56px; padding: 0 var(--sp-5); border-radius: var(--r-press); background: var(--c-fill); font-weight: 800; line-height: var(--lh-tight); text-align: center; transition: scale 120ms var(--ease-out); }
+.btn:active { scale: 0.96; }
+.btn--block { width: 100%; }
+.btn--sm { display: inline-flex; min-height: var(--tap); padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+.btn--primary { background: var(--c-ink); color: var(--c-bg); }
+.btn:disabled { opacity: 0.35; cursor: default; }
 
-.btn--block { display: flex; width: 100%; }
-.btn--sm { min-height: var(--btn-h-sm); padding: 0 var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.iconbtn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 56px; flex: none; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.iconbtn .icon { width: 26px; height: 26px; transition: scale 200ms var(--ease-pop); }
+.iconbtn:active .icon { scale: 0.8; }
 
-.btn--primary { background: var(--c-cobalt); color: var(--c-on-cobalt); }
-.btn--primary:active:not(:disabled) { background: var(--c-cobalt-press); }
-.btn--dark { background: var(--c-ink); color: var(--c-bg); }
-.btn--light { background: var(--c-surface); color: var(--c-ink); }
-.btn--soft { background: var(--c-bg); color: var(--c-ink); }
-.btn--danger { background: var(--c-tomato); color: var(--c-ink); }
-.btn--text { min-height: var(--tap); padding: 0 var(--sp-3); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.btn--link { min-height: var(--tap); padding: 0 var(--sp-2); font-weight: var(--fw-bold); color: var(--c-cobalt); }
-.btn:disabled { background: var(--c-surface-2); color: var(--c-ink-mute); cursor: not-allowed; }
-.btn--light .icon, .btn--soft .icon { color: var(--c-ink); }
+.textbtn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-press); background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; justify-self: start; }
+.link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); justify-self: start; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.stack { display: grid; gap: var(--sp-2); }
 
-/* 丸いアイコンだけのボタン（44px） */
-.iconbtn {
-  display: inline-grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  flex: none;
-  border-radius: 50%;
-  color: var(--c-ink);
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.iconbtn--white, .iconbtn--soft { background: var(--c-surface); }
-.iconbtn--sm .icon { width: var(--icon-size-sm); height: var(--icon-size-sm); }
-
-/* 地図の上の丸いボタン（現在地） */
-.fab {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--c-surface);
-  color: var(--c-cobalt);
-  box-shadow: var(--sh-float);
-}
-
-/* 下に固定のボタンの段 */
-.actionbar {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: var(--sp-3);
-  margin: var(--sp-6) calc(var(--gutter) * -1) 0;
-  padding: var(--sp-3) var(--gutter) calc(var(--sp-3) + env(safe-area-inset-bottom));
-  background: var(--c-bg);
-  z-index: 2;
-}
-.actionbar--single { grid-template-columns: 1fr; }
-
-.stack { display: grid; gap: var(--sp-3); }
+.actionbar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--gutter); background: var(--c-bg); }
+.actionbar--1 { margin: 0 calc(var(--gutter) * -1); padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom)); }
+/* 「ここ行く」と、行きたい・行った */
+.pick__act { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--sp-1); }

@@ -1,6 +1,5 @@
-/* fallback.css — 地図を出せないときの表示（地図の面の上） */
-.fallback { display: grid; gap: var(--sp-2); justify-items: start; max-width: 420px; padding: var(--sp-5); border-radius: var(--r-card); background: var(--c-surface); }
-.fallback__title { font-weight: var(--fw-black); }
-.fallback__text { font-size: var(--fs-sm); color: var(--c-ink-sub); }
-.fallback .btn { margin-top: var(--sp-1); background: var(--c-bg); white-space: normal; }
-.mapview__loading { padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); background: var(--c-surface); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+/* fallback.css — 地図を出せないとき */
+.fallback { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4); background: var(--c-bg); }
+.fallback__title { font-weight: 700; }
+.fallback__text { font-size: var(--fs-sm); }
+.mapview__loading { padding: var(--sp-1) var(--sp-3); background: var(--c-bg); font-size: var(--fs-sm); }

@@ -1,84 +1,19 @@
-/* pin.css — 地図のピン。色は map.js が tokens.css の値を読んで --pin-fill に入れる */
+/* pin.css — 地図のピン。料理の絵と値段。選んだ店だけ黒く大きく */
+.pin { display: grid; place-items: center; min-width: var(--tap); min-height: 44px; cursor: pointer; transform: translateY(50%); }
+.pin__bubble { display: flex; align-items: center; gap: 5px; padding: 3px 11px 3px 3px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-sm); font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.pin .dish { width: 34px; height: 34px; }
+.pin--closed .pin__bubble { color: var(--c-ink-sub); font-weight: 700; }
+.pin--closed .dish { opacity: 0.45; }
+.pin--active .pin__bubble { padding: 4px 16px 4px 4px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-md); }
+.pin--active .dish { width: 58px; height: 58px; }
 
-/* 店：値段の丸形。下に小さな点（地点） */
-.pin {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-width: var(--tap);
-  min-height: var(--tap);
-  cursor: pointer;
-  transform: translateY(calc(var(--pin-dot) / 2));
-}
-.pin__bubble {
-  padding: 4px 11px;
-  border-radius: var(--r-pill);
-  background: var(--pin-fill, var(--c-surface-2));
-  color: var(--c-ink);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-black);
-  line-height: 1.4;
-  white-space: nowrap;
-  box-shadow: var(--pin-ring); /* ピンの白い縁（例外） */
-}
-.pin__dot { width: var(--pin-dot); height: var(--pin-dot); border-radius: 50%; background: var(--pin-fill, var(--c-surface-2)); box-shadow: 0 0 0 2px #FFFFFF; }
-.pin--closed .pin__bubble, .pin--closed .pin__dot { background: var(--c-closed); }
+.ring-label { padding: 2px 9px; border-radius: 99px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap; transform: translateY(50%); }
 
-/* 選んだ店：料理の面（sm）と黒い値段の札 */
-.pin__selected { display: none; justify-items: center; }
-.pin--active .pin__bubble, .pin--active .pin__dot { display: none; }
-.pin--active .pin__selected { display: grid; animation: pin-pop var(--dur-sheet) var(--ease-spring); }
-.pin__dish { width: 64px; height: 64px; border-radius: 50%; box-shadow: var(--pin-ring); }
-.pin__tag {
-  margin-top: -10px;
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
-  background: var(--c-ink);
-  color: var(--c-bg);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-black);
-  line-height: 1.5;
-  white-space: nowrap;
-}
-@keyframes pin-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
-
-/* 衣笠キャンパス：墨色の角丸の札＋小さな三角。札の右下の角が、地点から --off-x / --off-y の位置に来る */
+/* 衣笠キャンパス：札の右下の角が、地点から --off-x / --off-y の位置に来る */
 .campus-pin { position: relative; width: 0; height: 0; }
-.campus-pin__tag {
-  position: absolute;
-  right: calc(var(--off-x, 20px) * -1);
-  bottom: calc(var(--off-y, 6px) * -1);
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: var(--c-ink);
-  color: var(--c-bg);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-black);
-  line-height: 1.35;
-  text-align: center;
-  white-space: nowrap;
-}
-.campus-pin__tag::after {
-  content: "";
-  position: absolute;
-  bottom: -7px;
-  left: 50%;
-  margin-left: -7px;
-  border: 7px solid transparent;
-  border-bottom: 0;
-  border-top-color: var(--c-ink);
-}
-.campus-pin__dot { display: none; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-ink); box-shadow: var(--pin-ring); }
-/* 引いた地図では、札をやめて小さな丸 */
+.campus-pin__tag { position: absolute; right: calc(var(--off-x, 20px) * -1); bottom: calc(var(--off-y, 6px) * -1); padding: 5px 9px; border-radius: 12px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; }
+.campus-pin__tag::after { content: ""; position: absolute; bottom: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--c-ink); }
+.campus-pin__dot { display: none; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-ink); }
 .campus-pin--small .campus-pin__tag { display: none; }
 .campus-pin--small .campus-pin__dot { display: block; }
-
-.pin-user {
-  width: var(--pin-user-size);
-  height: var(--pin-user-size);
-  border-radius: 50%;
-  background: var(--c-user);
-  box-shadow: var(--pin-ring);
-  transform: translateY(50%);
-}
+.pin-user { width: 18px; height: 18px; border: 3px solid var(--c-bg); border-radius: 50%; background: var(--c-user); transform: translateY(50%); }

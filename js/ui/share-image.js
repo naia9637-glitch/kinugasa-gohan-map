@@ -3,13 +3,13 @@
 
 const W = 1080;
 const H = 1920;
-const FONT = '"Zen Kaku Gothic New", system-ui, sans-serif';
+const FONT = '"LINE Seed JP", "Hiragino Sans", sans-serif';
 
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 async function fontsReady() {
   try {
-    await Promise.all([900, 700, 500].map((w) => document.fonts.load(`${w} 40px "Zen Kaku Gothic New"`, '衣笠ごはん')));
+    await Promise.all([800, 700, 400].map((w) => document.fonts.load(`${w} 40px "LINE Seed JP"`, '衣笠ごはん')));
     await document.fonts.ready;
   } catch { /* フォントが読めなくても、ほかの書体で描く */ }
 }
@@ -21,13 +21,6 @@ function setup() {
   const ctx = canvas.getContext('2d');
   ctx.textBaseline = 'alphabetic';
   return { canvas, ctx };
-}
-
-function roundRect(ctx, x, y, w, h, r, fill) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fillStyle = fill;
-  ctx.fill();
 }
 
 function text(ctx, str, x, y, { size, weight = 700, color, align = 'left' }) {
@@ -64,96 +57,56 @@ function loadImage(src) {
   });
 }
 
-/** 料理の面（画像があれば画像、無ければ色の無い角丸の面） */
-async function dish(ctx, x, y, size, image) {
-  const img = await loadImage(image);
-  if (img) {
-    const s = Math.min(size / img.width, size / img.height);
-    ctx.drawImage(img, x + (size - img.width * s) / 2, y + (size - img.height * s) / 2, img.width * s, img.height * s);
-  } else {
-    roundRect(ctx, x, y, size, size, 56, token('--c-surface-2'));
-  }
+const M = 84; // 左右の余白
+
+/** 料理の絵を画像にする */
+function dishImage(dish) {
+  const sym = document.getElementById(`dish-${dish}`);
+  if (!sym) return Promise.resolve(null);
+  return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 200 200">${sym.innerHTML}</svg>`)}`);
 }
 
-/** 月まとめ props: { title: [2行], count, countUnit, top: [ラベル, 店名, 回数], facts: [[ラベル, 値], [ラベル, 値]], typeName, footer, image } */
-export async function drawMonthCard({ title, count, countUnit, top, facts, typeName, footer, image }) {
+/** 月のまとめ props: { title, count, countUnit, dishes, topLabel, topShop, footer } */
+export async function drawMonthCard({ title, count, countUnit, dishes, topLabel, topShop, footer }) {
   await fontsReady();
   const { canvas, ctx } = setup();
   const ink = token('--c-ink');
   ctx.fillStyle = token('--c-sun');
   ctx.fillRect(0, 0, W, H);
-
-  // 右上：トマトの丸と、いちばん通った店の料理の面
-  ctx.beginPath();
-  ctx.arc(W - 150, 250, 230, 0, Math.PI * 2);
-  ctx.fillStyle = token('--c-tomato');
-  ctx.fill();
-  await dish(ctx, W - 360, 300, 300, image);
-
-  text(ctx, title[0], 96, 240, { size: 52, weight: 700, color: ink });
-  text(ctx, title[1], 96, 320, { size: 64, weight: 900, color: ink });
-
-  text(ctx, String(count), 84, 900, { size: 420, weight: 900, color: ink });
-  text(ctx, countUnit, 96, 1010, { size: 64, weight: 900, color: ink });
-
-  // いちばん通った店（白い面。ラベルの下に店名、右に回数）
-  const sub = token('--c-ink-sub');
-  const surface = token('--c-surface');
-  const nameLines = wrap(ctx, top[1], W - 192 - 88 - 170, { size: 56, weight: 900 }).slice(0, 2);
-  const topH = 120 + nameLines.length * 72;
-  roundRect(ctx, 96, 1090, W - 192, topH, 44, surface);
-  text(ctx, top[0], 140, 1160, { size: 34, weight: 700, color: sub });
-  nameLines.forEach((l, i) => text(ctx, l, 140, 1240 + i * 72, { size: 56, weight: 900, color: ink }));
-  text(ctx, top[2], W - 140, 1240, { size: 56, weight: 900, color: ink, align: 'right' });
-  // よく食べた・はじめての味（2つ並べる）
-  const y = 1090 + topH + 28;
-  const half = (W - 192 - 28) / 2;
-  facts.slice(0, 2).forEach(([label, value], i) => {
-    const x = 96 + i * (half + 28);
-    roundRect(ctx, x, y, half, 190, 44, surface);
-    text(ctx, label, x + 44, y + 70, { size: 34, weight: 700, color: sub });
-    text(ctx, value, x + 44, y + 150, { size: 60, weight: 900, color: ink });
-  });
-
-  if (typeName) {
-    ctx.save();
-    ctx.translate(120, 1760);
-    ctx.rotate(-0.05);
-    ctx.font = `900 46px ${FONT}`;
-    const w = ctx.measureText(typeName).width + 80;
-    roundRect(ctx, 0, -64, w, 96, 48, ink);
-    text(ctx, typeName, 40, 0, { size: 46, weight: 900, color: token('--c-bg') });
-    ctx.restore();
-  }
-  text(ctx, footer, W - 96, H - 90, { size: 36, weight: 700, color: ink, align: 'right' });
+  text(ctx, title, M, 210, { size: 58, weight: 800, color: ink });
+  text(ctx, String(count), M - 14, 570, { size: 420, weight: 800, color: ink });
+  const w = ctx.measureText(String(count)).width;
+  text(ctx, countUnit, M + w + 10, 570, { size: 76, weight: 800, color: ink });
+  // 食べたお皿を並べる
+  const list = dishes.slice(0, 12);
+  const cols = list.length <= 1 ? 1 : list.length <= 4 ? 2 : 3;
+  const rows = Math.ceil(list.length / cols);
+  const size = Math.min((W - M * 2) / cols, 860 / rows);
+  const x0 = (W - size * cols) / 2;
+  const imgs = await Promise.all(list.map(dishImage));
+  imgs.forEach((img, i) => { if (img) ctx.drawImage(img, x0 + (i % cols) * size + size * 0.02, 660 + Math.floor(i / cols) * size, size * 0.96, size * 0.96); });
+  text(ctx, topLabel, M, 1660, { size: 42, weight: 700, color: ink });
+  text(ctx, wrap(ctx, topShop, W - M * 2, { size: 64, weight: 800 })[0] || '', M, 1742, { size: 64, weight: 800, color: ink });
+  text(ctx, footer, W - M, H - 90, { size: 40, weight: 800, color: ink, align: 'right' });
   return canvas;
 }
 
-/** タイプのカード props: { label, name, axes, catchText, dishName, desc, tone, footer } */
-export async function drawTypeCard({ label, name, axes, catchText, dishName, desc, tone, footer }) {
+/** タイプ props: { code, name, catchText, dish, tone, footer } */
+export async function drawTypeCard({ code, name, catchText, dish, tone, footer }) {
   await fontsReady();
   const { canvas, ctx } = setup();
   const ink = token('--c-ink');
-  ctx.fillStyle = token('--c-bg');
+  ctx.fillStyle = token(`--c-${tone}`);
   ctx.fillRect(0, 0, W, H);
-  ctx.beginPath();
-  ctx.roundRect(0, 0, W, 1060, [0, 0, 72, 72]);
-  ctx.fillStyle = token(`--c-${tone}`) || token('--c-surface-2');
-  ctx.fill();
-
-  text(ctx, label, 96, 220, { size: 44, weight: 700, color: ink });
-  const nameLines = wrap(ctx, name, W - 192, { size: 120, weight: 900 });
-  let y = 400;
-  nameLines.forEach((l) => { text(ctx, l, 96, y, { size: 120, weight: 900, color: ink }); y += 140; });
-  text(ctx, axes, 96, y + 10, { size: 40, weight: 700, color: ink });
-  y += 120;
-  wrap(ctx, catchText, W - 192, { size: 54, weight: 900 }).forEach((l) => { text(ctx, l, 96, y, { size: 54, weight: 900, color: ink }); y += 76; });
-
-  y = 1180;
-  text(ctx, dishName, 96, y, { size: 52, weight: 900, color: ink });
-  y += 90;
-  wrap(ctx, desc, W - 192, { size: 38, weight: 500 }).slice(0, 10).forEach((l) => { text(ctx, l, 96, y, { size: 38, weight: 500, color: token('--c-ink-sub') }); y += 64; });
-  text(ctx, footer, W - 96, H - 90, { size: 36, weight: 700, color: ink, align: 'right' });
+  const img = await dishImage(dish);
+  if (img) ctx.drawImage(img, 60, 110, 960, 960);
+  let y = 1240;
+  text(ctx, code, M, y, { size: 52, weight: 800, color: ink });
+  y += 140;
+  wrap(ctx, name, W - M * 2, { size: 124, weight: 800 }).forEach((l) => { text(ctx, l, M, y, { size: 124, weight: 800, color: ink }); y += 142; });
+  y -= 30;
+  wrap(ctx, catchText, W - M * 2, { size: 48, weight: 700 }).forEach((l) => { text(ctx, l, M, y, { size: 48, weight: 700, color: ink }); y += 74; });
+  text(ctx, footer, W - M, H - 90, { size: 40, weight: 800, color: ink, align: 'right' });
   return canvas;
 }
 

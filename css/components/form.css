@@ -1,82 +1,31 @@
-/* form.css — 区切りボタン・スイッチ・入力欄・しぼりこみの段 */
+/* form.css — 区切りボタン・スイッチ・入力欄 */
 .fsec { display: grid; gap: var(--sp-2); }
-.fsec__label { margin-bottom: var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-black); }
+.fsec__label, .field__label { font-weight: 800; line-height: var(--lh-tight); }
+legend.fsec__label { margin-bottom: var(--sp-2); }
 .fsec__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 
-/* 区切りボタン（溝の中に並ぶ。選んだら黒） */
-.segment {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-pill);
-  background: var(--c-surface-2);
-}
-.segment--stack { grid-auto-flow: row; border-radius: var(--r-tile); }
-.segment--stack .segment__opt { border-radius: 18px; }
-.segment__opt {
-  min-height: var(--tap);
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-pill);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.segment__opt.is-on { background: var(--c-ink); color: var(--c-bg); font-weight: var(--fw-black); }
-/* 区切りのタブ（保存）：選んだタブは白い面 */
-.segment--tabs { margin: var(--sp-4) 0 var(--sp-5); border-radius: var(--r-tile); padding: 5px; }
-.segment--tabs .segment__opt { min-height: 46px; border-radius: 18px; font-size: var(--fs-md); }
-.segment--tabs .segment__opt.is-on { background: var(--c-surface); color: var(--c-ink); }
-.segment__count { margin-left: 6px; font-size: var(--fs-sm); }
+.segment { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
+.segment--stack { grid-auto-flow: row; }
+.segment__opt { min-height: 54px; padding: 0 var(--sp-1); border-radius: var(--r-field); background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; line-height: var(--lh-tight); }
 
-/* スイッチの行 */
-.fsec--switches { gap: 0; border-radius: var(--r-card); background: var(--c-surface); padding: var(--sp-1) var(--sp-4); }
-.switchrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: 56px; text-align: left; }
-.switchrow + .switchrow { border-top: 1px solid var(--c-line); }
-.switchrow__text { display: grid; }
-.switchrow__label { font-weight: var(--fw-bold); }
-.switchrow__note { font-size: var(--fs-xs); color: var(--c-ink-sub); }
-.switch { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast); position: relative; flex: none; width: 52px; height: 32px; border-radius: var(--r-pill); background: var(--c-surface-2); transition: background-color var(--dur-fast); }
-.switch__knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--c-surface); transition: transform var(--dur-fast) var(--ease-out); }
-.switch.is-on { background: var(--c-cobalt); }
+.fsec--switches { gap: 0; }
+.switchrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: 56px; font-weight: 700; text-align: left; }
+.switch { position: relative; flex: none; width: 50px; height: 30px; border-radius: 15px; background: var(--c-edge); }
+.switch__knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--c-bg); transition: transform 120ms; }
+.switch.is-on { background: var(--c-ink); }
 .switch.is-on .switch__knob { transform: translateX(20px); }
 
-/* 入力欄（白い面。枠線は使わない） */
 .field { display: grid; gap: 6px; }
-.field__label { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-black); }
-.field__req { padding: 0 8px; border-radius: var(--r-pill); background: var(--c-sun); font-size: var(--fs-xs); }
-.field__input {
-  width: 100%;
-  min-height: 52px;
-  -webkit-appearance: none;
-  appearance: none;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--c-bg);
-  font-size: 16px; /* iPhone で拡大されないように16px */
-  font-weight: var(--fw-medium);
-}
-.card .field__input, .dialog .field__input { background: var(--c-bg); }
-.page--visit .field__input { background: var(--c-surface); }
-.field__input::placeholder { color: var(--c-ink-mute); opacity: 1; }
-.field__input:focus { outline: 3px solid var(--c-cobalt); outline-offset: 0; }
-.field__input--area { min-height: 96px; resize: vertical; line-height: var(--lh-normal); }
-.field__note { font-size: var(--fs-xs); color: var(--c-ink-sub); line-height: 1.6; }
-.field--inline { display: flex; gap: var(--sp-2); align-items: center; margin-top: var(--sp-2); }
-.field--inline .btn { flex: none; width: 52px; padding: 0; min-height: 52px; }
+.field__req { margin-left: var(--sp-2); color: var(--c-ink-sub); font-size: var(--fs-xs); }
+.field__input { width: 100%; min-height: 54px; padding: 14px 16px; border: 0; border-radius: var(--r-field); background: var(--c-fill); font-size: 16px; -webkit-appearance: none; appearance: none; }
+.field__input::placeholder { color: var(--c-ink-sub); opacity: 1; }
+.field__input:focus { outline: 3px solid var(--c-user); outline-offset: 0; }
+.field__input--area { min-height: 100px; resize: vertical; }
+.field__note { font-size: var(--fs-sm); color: var(--c-ink-sub); line-height: 1.6; }
+.field--inline { display: flex; gap: var(--sp-2); }
 
-.checkbox { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--c-surface-2); }
-.checkbox.is-on { background: var(--c-ink); color: var(--c-bg); }
+.checkbox { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 2px solid var(--c-edge); border-radius: 50%; }
+.checkbox.is-on { border-color: var(--c-ink); background: var(--c-ink); color: var(--c-bg); }
 .swatches { display: flex; gap: var(--sp-3); }
-.swatch { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; }
-.swatch.is-on { box-shadow: inset 0 0 0 4px var(--c-ink); }
-
-/* 進み具合（1/5） */
-.progress { display: flex; align-items: center; gap: var(--sp-3); flex: 1; justify-content: flex-end; }
-.progress__bar { display: flex; gap: 4px; flex: 1; max-width: 200px; }
-.progress__seg { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--c-surface-2); }
-.progress__seg.is-done { background: var(--c-ink); }
-.progress__text { font-weight: var(--fw-black); font-variant-numeric: tabular-nums; }
+.swatch { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
+.swatch.is-on { outline: 3px solid var(--c-ink); outline-offset: 2px; }

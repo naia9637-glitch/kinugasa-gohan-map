@@ -1,43 +1,15 @@
-/* detail.css — お店の詳細 */
-.page--detail { padding-top: 0; gap: var(--sp-4); }
-.hero {
-  display: grid;
-  align-content: space-between;
-  gap: var(--sp-3);
-  min-height: 300px;
-  margin: 0 calc(var(--gutter) * -1);
-  padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--gutter) var(--sp-5);
-  border-radius: 0 0 var(--r-hero) var(--r-hero);
-  background: var(--c-surface);
-}
-.hero__bar { display: flex; justify-content: space-between; }
-.hero__bar .iconbtn--soft { background: var(--c-bg); }
-.hero__body { display: flex; align-items: flex-end; gap: var(--sp-4); }
-.hero__text { display: grid; gap: var(--sp-2); flex: 1; min-width: 0; }
-.hero__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-.hero__chips .tag--genre { background: var(--c-bg); }
-.hero__name { font-size: var(--fs-hero); font-weight: var(--fw-black); line-height: 1.15; word-break: break-word; }
-.hero__status { font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.hero__status.is-open { color: var(--c-ink); }
-.hero__dish { width: 132px; height: 132px; }
-.hero__hint { font-size: var(--fs-xs); color: var(--c-ink-sub); }
-
-.pickbox__list { display: grid; gap: var(--sp-3); }
-.pickbox__list--2 { grid-template-columns: 1fr 1fr; }
-.pickcard { display: grid; align-content: start; gap: 2px; padding: var(--sp-4); border-radius: var(--r-tile); background: var(--c-bg); }
-.pickcard__item { font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: var(--lh-tight); }
-.pickcard__price { font-size: var(--fs-lg); font-weight: var(--fw-black); }
-.pickcard__img { width: 100%; max-width: 160px; aspect-ratio: 1 / 1; object-fit: contain; margin: var(--sp-2) 0; }
-.pickcard__note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--c-ink-sub); }
-.pickbox__comment { margin-top: var(--sp-4); }
-.pickbox__by { margin-top: var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); text-align: right; }
-
-.info { display: grid; }
-.info__row { display: grid; grid-template-columns: 6.5em 1fr; gap: var(--sp-3); padding: var(--sp-3) 0; }
-.info__row + .info__row { border-top: 1px solid var(--c-line); }
-.info dt { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-ink-sub); }
-.info dd { font-weight: var(--fw-medium); white-space: pre-line; }
-
-.detail__map { height: 220px; border-radius: var(--r-card); overflow: hidden; background: var(--c-map-base); }
-.detail__gmaps { display: inline-flex; align-items: center; gap: var(--sp-2); justify-self: start; min-height: var(--tap); color: var(--c-cobalt); font-weight: var(--fw-bold); text-decoration: underline; text-underline-offset: 3px; }
-.detail__note { font-size: var(--fs-xs); color: var(--c-ink-sub); }
+/* detail.css — お店のページ */
+.detail { display: flex; flex-direction: column; min-height: 100%; }
+.detail__top { position: relative; height: 270px; flex: none; }
+.detail__top .art { height: 100%; }
+.detail__top .art .dish { width: 330px; top: 58%; }
+.detail__top .round { position: absolute; top: max(var(--sp-3), env(safe-area-inset-top)); left: var(--sp-3); }
+.detail__top .round + .round { left: auto; right: var(--sp-3); }
+.detail__body { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--gutter) var(--sp-5); }
+.detail h1 { font-size: var(--fs-xxl); letter-spacing: -0.02em; text-wrap: balance; word-break: auto-phrase; }
+.menu { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
+.menu li p:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-xl); line-height: 1.4; }
+.detail blockquote { margin: var(--sp-2) 0; padding: var(--sp-4); border-radius: 20px 20px 20px 4px; background: var(--c-fill); }
+.detail blockquote footer { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.detail__map { height: 220px; margin: var(--sp-2) calc(var(--gutter) * -1) 0; background: var(--c-map-base); }
+.detail .actionbar { margin-top: auto; }

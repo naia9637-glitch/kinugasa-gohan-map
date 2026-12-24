@@ -10,7 +10,7 @@ function sectionTemplate(sec, values) {
     return `<fieldset class="fsec"><legend class="fsec__label">${esc(sec.label)}</legend>
       <div class="fsec__chips">${sec.options.map((o) => {
         const on = v.includes(o.value);
-        return `<button type="button" class="chip ${on ? 'is-on' : ''}" aria-pressed="${on}" data-action="draft-chip" data-section="${esc(sec.id)}" data-value="${esc(o.value)}">${on ? icon('check', 'icon--sm') : ''}${esc(o.label)}</button>`;
+        return `<button type="button" class="chip ${on ? 'is-on' : ''}" aria-pressed="${on}" data-action="draft-chip" data-section="${esc(sec.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`;
       }).join('')}</div></fieldset>`;
   }
   if (sec.type === 'segment') {
@@ -32,8 +32,7 @@ function sectionTemplate(sec, values) {
 
 export function filterSheetTemplate({ sections, values, count }) {
   return `<div class="fsheet" role="dialog" aria-modal="true" aria-labelledby="fsheet-title">
-    <div class="fsheet__grip" aria-hidden="true"></div>
-    <header class="fsheet__head">
+        <header class="fsheet__head">
       <button type="button" class="iconbtn" data-action="close-filter" aria-label="${esc(STR.common.close)}">${icon('close')}</button>
       <h2 class="fsheet__title" id="fsheet-title">${esc(F.title)}</h2>
       <button type="button" class="btn btn--link" data-action="reset-filter">${esc(F.reset)}</button>

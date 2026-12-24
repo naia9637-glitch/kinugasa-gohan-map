@@ -35,8 +35,8 @@ const state = {
   query: '',
   sort: 'distance',
   selectedId: null,
-  mood: {},           // 今日の気分 { appetite, style }
-  todayPickId: null,  // 「おまかせ」で決めた店
+  ask: {},            // ホームの答え { with, food }
+  deck: [],           // 答えから出したお店の id（おすすめの順）
   welcome: { step: 0, answers: {} },
   compare: null,      // { pairs, index }
   visitDraft: null,   // { shopId, rating, items: [], other, showOther, note }
@@ -93,7 +93,7 @@ export function resetAll() {
   Object.values(STORAGE_KEYS).forEach((k) => { try { window.localStorage.removeItem(k); } catch { /* 使えない端末 */ } });
   Object.assign(state, {
     saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: {}, postDraft: {},
-    filters: {}, mood: {}, todayPickId: null, welcome: { step: 0, answers: {} }, compare: null, visitDraft: null,
+    filters: {}, ask: {}, deck: [], welcome: { step: 0, answers: {} }, compare: null, visitDraft: null,
     savedList: '', savedTab: 'want', dialog: null, visitPrompt: null,
   });
   emit('reset');
@@ -196,9 +196,9 @@ export function setBudgetMax(max) {
 export function setCompare(c) { state.compare = c; emit('compare'); }
 export function setPrefs(prefs) { state.prefs = prefs; write('prefs'); emit('prefs'); }
 
-// ---------- 今日 ----------
-export function setMood(mood) { state.mood = mood; state.todayPickId = null; emit('mood'); }
-export function setTodayPick(id) { state.todayPickId = id; emit('mood'); }
+// ---------- ホーム ----------
+export function setAsk(ask) { state.ask = ask; emit('ask'); }
+export function setDeck(ids) { state.deck = ids; }
 export function setVisitPrompt(id) { state.visitPrompt = id; emit('meta'); }
 
 // ---------- 帯などの覚え書き ----------

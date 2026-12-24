@@ -3,23 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="立命館大学 衣笠キャンパスの上回生がすすめる、衣笠周辺のお店。今日のおすすめ・地図・行った記録。">
-  <meta name="theme-color" content="#FFF6EA">
+  <meta name="description" content="質問に答えると、立命館大学 衣笠キャンパスのまわりのお店が出ます。">
+  <meta property="og:title" content="衣笠ごはん">
+  <meta property="og:description" content="質問に答えると、衣笠キャンパスのまわりのお店が出ます。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://naia9637-glitch.github.io/kinugasa-gohan-map/">
+  <meta property="og:image" content="https://naia9637-glitch.github.io/kinugasa-gohan-map/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
   <title>衣笠ごはんマップ</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
 
   <!-- 見た目の値 → 土台 → 部品 → 画面の並べ方 -->
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components/button.css">
   <link rel="stylesheet" href="css/components/chip.css">
-  <link rel="stylesheet" href="css/components/dish.css">
   <link rel="stylesheet" href="css/components/shop.css">
-  <link rel="stylesheet" href="css/components/tile.css">
-  <link rel="stylesheet" href="css/components/card.css">
   <link rel="stylesheet" href="css/components/form.css">
   <link rel="stylesheet" href="css/components/tabbar.css">
   <link rel="stylesheet" href="css/components/sheet.css">
@@ -28,11 +33,9 @@
   <link rel="stylesheet" href="css/components/fallback.css">
   <link rel="stylesheet" href="css/components/dialog.css">
   <link rel="stylesheet" href="css/components/toast.css">
-  <link rel="stylesheet" href="css/components/confetti.css">
-  <link rel="stylesheet" href="css/components/aside.css">
   <link rel="stylesheet" href="css/layouts/app.css">
   <link rel="stylesheet" href="css/layouts/map.css">
-  <link rel="stylesheet" href="css/layouts/today.css">
+  <link rel="stylesheet" href="css/layouts/ask.css">
   <link rel="stylesheet" href="css/layouts/detail.css">
   <link rel="stylesheet" href="css/layouts/visit.css">
   <link rel="stylesheet" href="css/layouts/saved.css">
@@ -51,7 +54,7 @@
   <div class="app" id="app" data-route="" data-view="page" data-chrome="bare">
     <nav class="tabbar" id="tabbar"></nav>
     <main class="app__main">
-      <section class="app__page" id="page" tabindex="-1"><p class="boot">衣笠ごはん</p></section>
+      <section class="app__page" id="page" tabindex="-1"><p class="boot"></p></section>
       <section class="app__map mapview" id="mapview">
         <div class="mapview__stage" id="map-stage"></div>
         <div class="mapview__top" id="map-top">
@@ -67,7 +70,6 @@
           <div class="sheet__body" id="sheet-body"></div>
         </div>
       </section>
-      <aside class="app__aside" id="aside"></aside>
     </main>
   </div>
   <div class="overlay" id="overlay" hidden></div>

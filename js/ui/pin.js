@@ -1,15 +1,12 @@
 // ui/pin.js — 地図のピンの HTML（見た目は css/components/pin.css）
-//   店：値段の丸形。色は店の味のグループ（map.js が tokens.css の値を --pin-fill に入れる）
-//       選んだ店だけ、料理の面（sm）と黒い値段の札になる
+//   店：料理の種類のアイコンと値段。選んだ店だけ色がつく
 //   キャンパス：墨色の角丸の札＋小さな三角。引いた地図では小さな丸
 import { esc, lines, toElement } from './dom.js';
-import { shopDish } from './dish.js';
+import { dishSvg } from './art.js';
 
-export function createShopPin({ shop, label, closed }) {
+export function createShopPin({ shop, label, closed, iconName }) {
   return toElement(`<div class="pin ${closed ? 'pin--closed' : ''}" role="img" aria-label="${esc(`${shop.name} ${label}`)}">
-    <span class="pin__bubble">${esc(label)}</span>
-    <span class="pin__dot"></span>
-    <span class="pin__selected">${shopDish(shop, 'sm', { extra: 'pin__dish' })}<span class="pin__tag">${esc(label)}</span></span>
+    <span class="pin__bubble">${dishSvg(iconName)}${esc(label)}</span>
   </div>`);
 }
 
@@ -28,5 +25,8 @@ export function setCampusOffset(el, { x, y }) {
   el.style.setProperty('--off-x', `${x}px`);
   el.style.setProperty('--off-y', `${y}px`);
 }
+
+/** 徒歩○分の輪に付ける小さな文字 */
+export const createRingLabel = (text) => toElement(`<div class="ring-label">${esc(text)}</div>`);
 
 export const createUserPin = () => toElement('<div class="pin-user"></div>');
