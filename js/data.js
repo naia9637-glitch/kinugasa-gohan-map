@@ -192,6 +192,7 @@ export function openInfo(shop, now = new Date()) {
   const yesterday = oh[DAY_KEYS[(day + 6) % 7]];
   const todayRanges = (Array.isArray(today) ? today : []).map(toRange).filter(Boolean);
 
+  if (todayRanges.some((r) => r[0] === 0 && r[1] >= 1440)) return { state: 'open', allDay: true };
   for (const r of todayRanges) {
     if (minutes >= r[0] && minutes < r[1]) return { state: 'open', until: hhmm(r[1]) };
   }

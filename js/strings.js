@@ -38,6 +38,7 @@ export const STR = {
     open: '営業中',
     closed: '準備中',
     unknown: '',
+    allDay: '24時間営業',
     openUntil: (t) => `${t}まで営業`,
     opensAt: (t) => `${t}から`,
     storageError: '記録を保存できませんでした。プライベートモードだと残せません。',

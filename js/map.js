@@ -116,6 +116,7 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, w
     collisionBehavior: google.maps.CollisionBehavior?.REQUIRED ?? 'REQUIRED',
     gmpDraggable: pinEdit,
   });
+  map.addListener('zoom_changed', layoutLabels);
   const updateCampusSize = () => campusEl.classList.toggle('campus-pin--small', (map.getZoom() ?? zoom) < CAMPUS_LABEL_MIN_ZOOM);
   map.addListener('zoom_changed', updateCampusSize);
   updateCampusSize();
@@ -162,22 +163,48 @@ export function setMarkers(shops, pinOf) {
     const el = createShopPin({ shop, ...p });
     const marker = new AdvancedMarker({ map, position: { lat: shop.lat, lng: shop.lng }, title: shop.name, content: el });
     marker.addListener('click', () => pinClickCb(shop.id));
-    markers.set(shop.id, { marker, el });
+    markers.set(shop.id, { marker, el, shop, closed: p.closed, width: 48 + [...p.label].reduce((n, c) => n + (c > '\u007f' ? 14 : 9), 0) });
   });
   setActive(activeId);
+  layoutLabels();
+}
+
+// 値段の文字は、大学に近い開いている店から順に、ほかのピンと重ならないものだけ出す。
+// 拡大すると間があいて、出る数が増える。
+const PIN_R = 20;        // 絵だけのピンの半分の大きさ（px）
+const CLOSED_R = 15;     // 閉まっている店のピン
+function layoutLabels() {
+  if (!map) return;
+  const size = 256 * 2 ** (map.getZoom() ?? 16);
+  const px = ({ lat, lng }) => {
+    const s = Math.sin((lat * Math.PI) / 180);
+    return { x: size * (lng / 360 + 0.5), y: size * (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) };
+  };
+  const shown = [...markers.values()].filter((m) => m.marker.map).map((m) => ({ ...m, ...px(m.shop) }));
+  const campus = px(CAMPUS_PIN);
+  const boxes = [{ x: campus.x, y: campus.y - 24, w: 36, h: 24 }];
+  const hit = (a, b) => Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < a.h + b.h;
+  shown.sort((a, b) => a.shop.distance - b.shop.distance).forEach((m) => {
+    const box = { x: m.x, y: m.y, w: m.width / 2, h: PIN_R };
+    const free = !m.closed && !boxes.some((b) => hit(box, b))
+      && !shown.some((o) => o !== m && hit(box, { x: o.x, y: o.y, w: o.closed ? CLOSED_R : PIN_R, h: o.closed ? CLOSED_R : PIN_R }));
+    m.el.classList.toggle('pin--label', free);
+    if (free) boxes.push(box);
+  });
 }
 
 export function showOnly(ids) {
   if (!map) return;
   const keep = new Set(ids);
   markers.forEach(({ marker }, id) => { marker.map = keep.has(id) ? map : null; });
+  layoutLabels();
 }
 
 export function setActive(id) {
   activeId = id;
-  markers.forEach(({ el, marker }, key) => {
+  markers.forEach(({ el, marker, closed }, key) => {
     el.classList.toggle('pin--active', key === id);
-    marker.zIndex = key === id ? 999 : null;
+    marker.zIndex = key === id ? 999 : closed ? 2 : 3;
   });
 }
 

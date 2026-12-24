@@ -1,12 +1,12 @@
 // ui/pin.js — 地図のピンの HTML（見た目は css/components/pin.css）
-//   店：料理の種類のアイコンと値段。選んだ店だけ色がつく
+//   店：料理の絵と値段。値段は、となりのピンと重ならないときだけ出す（js/map.js の layoutLabels）
 //   キャンパス：墨色の角丸の札＋小さな三角。引いた地図では小さな丸
 import { esc, lines, toElement } from './dom.js';
 import { dishSvg } from './art.js';
 
 export function createShopPin({ shop, label, closed, iconName }) {
   return toElement(`<div class="pin ${closed ? 'pin--closed' : ''}" role="img" aria-label="${esc(`${shop.name} ${label}`)}">
-    <span class="pin__bubble">${dishSvg(iconName)}${esc(label)}</span>
+    <span class="pin__bubble">${dishSvg(iconName)}<span class="pin__label">${esc(label)}</span></span>
   </div>`);
 }
 

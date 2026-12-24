@@ -6,6 +6,7 @@ const C = STR.common;
 
 /** 営業の状態の短い言葉。分からないときは空 */
 export function openText(info) {
+  if (info.allDay) return C.allDay;
   if (info.state === 'open') return info.until ? C.openUntil(info.until) : C.open;
   if (info.state === 'closed') return info.next ? C.opensAt(info.next) : C.closed;
   return C.unknown;

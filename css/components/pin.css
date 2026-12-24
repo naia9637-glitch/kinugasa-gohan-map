@@ -1,9 +1,11 @@
 /* pin.css — 地図のピン。料理の絵と値段。選んだ店だけ黒く大きく */
 .pin { display: grid; place-items: center; min-width: var(--tap); min-height: 44px; cursor: pointer; transform: translateY(50%); }
-.pin__bubble { display: flex; align-items: center; gap: 5px; padding: 3px 11px 3px 3px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-sm); font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.pin__bubble { display: flex; align-items: center; gap: 5px; padding: 3px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-sm); font-weight: 800; line-height: 1.4; white-space: nowrap; }
 .pin .dish { width: 34px; height: 34px; }
 .pin--closed .pin__bubble { color: var(--c-ink-sub); font-weight: 700; }
-.pin--closed .dish { opacity: 0.45; }
+.pin__label { display: none; padding-right: 8px; }
+.pin--label .pin__label, .pin--active .pin__label { display: block; }
+.pin--closed .dish { width: 24px; height: 24px; opacity: 0.45; }
 .pin--active .pin__bubble { padding: 4px 16px 4px 4px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-md); }
 .pin--active .dish { width: 58px; height: 58px; }
 
