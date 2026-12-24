@@ -516,6 +516,7 @@ async function ensureMap() {
       mapId: config.mapId,
       center: CAMPUS,
       campusLabel: STR.campusPinLabel,
+      clusterLabel: STR.map.cluster,
       wide: isWide(),
       pinEdit: PIN_EDIT,
       onPinClick: onPinClick,

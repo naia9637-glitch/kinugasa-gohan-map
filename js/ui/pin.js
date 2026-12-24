@@ -1,5 +1,5 @@
 // ui/pin.js — 地図のピンの HTML（見た目は css/components/pin.css）
-//   店：料理の絵と値段。値段は、となりのピンと重ならないときだけ出す（js/map.js の layoutLabels）
+//   店：料理の絵と値段。値段は、となりのピンと重ならないときだけ出す（js/map.js の layoutPins）
 //   キャンパス：墨色の角丸の札＋小さな三角。引いた地図では小さな丸
 import { esc, lines, toElement } from './dom.js';
 import { dishSvg } from './art.js';
@@ -7,6 +7,13 @@ import { dishSvg } from './art.js';
 export function createShopPin({ shop, label, closed, iconName }) {
   return toElement(`<div class="pin ${closed ? 'pin--closed' : ''}" role="img" aria-label="${esc(`${shop.name} ${label}`)}">
     <span class="pin__bubble">${dishSvg(iconName)}<span class="pin__label">${esc(label)}</span></span>
+  </div>`);
+}
+
+/** 近いお店をまとめたピン（絵は、いちばん大学に近いお店のもの） */
+export function createClusterPin({ iconName, count, label, closed }) {
+  return toElement(`<div class="pin pin--cluster ${closed ? 'pin--closed' : ''}" role="img" aria-label="${esc(label)}">
+    <span class="pin__bubble">${dishSvg(iconName)}<b class="pin__count">${count}</b></span>
   </div>`);
 }
 

@@ -9,6 +9,11 @@
 .pin--active .pin__bubble { padding: 4px 16px 4px 4px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-md); }
 .pin--active .dish { width: 58px; height: 58px; }
 
+/* 近いお店をまとめたピン。右上の数字が軒数 */
+.pin--cluster .pin__bubble { position: relative; }
+.pin--cluster .dish { width: 38px; height: 38px; }
+.pin__count { position: absolute; right: -8px; top: -6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--c-ink); color: var(--c-bg); font-size: 13px; font-weight: 800; line-height: 1; }
+
 .ring-label { padding: 2px 9px; border-radius: 99px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap; transform: translateY(50%); }
 
 /* 衣笠キャンパス：札の下の三角の先が、地点から --off-x / --off-y の位置に来る */

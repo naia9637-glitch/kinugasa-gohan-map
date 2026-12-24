@@ -148,6 +148,7 @@ export const STR = {
       auth: '地図を表示できませんでした。お店は一覧から探せます。',
     },
     openArea: 'Googleマップで衣笠周辺を開く',
+    cluster: (n) => `${n}軒。押すと拡大`,
     pinClosed: '準備中',
     ring: (min) => `徒歩${min}分`,
   },

@@ -24,7 +24,7 @@ img, svg { display: block; max-width: 100%; }
 .icon { width: var(--icon-size); height: var(--icon-size); flex: none; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .icon--sm { width: var(--icon-size-sm); height: var(--icon-size-sm); }
 .icon--lg { width: 30px; height: 30px; }
-.icon--filled { fill: currentColor; }
+.icon--filled { --icon-hole: var(--c-bg); fill: currentColor; }
 .logo { width: 34px; height: 34px; flex: none; }
 b, h1, h2, h3 { font-weight: 800; }
 

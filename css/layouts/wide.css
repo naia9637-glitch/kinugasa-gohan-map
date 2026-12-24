@@ -25,3 +25,8 @@
 .dialog { border-radius: var(--r-sheet); }
 .toast { left: calc(var(--nav-w) + var(--gutter)); right: auto; width: calc(var(--feed-w) - var(--gutter) * 2); bottom: 96px; }
 .pinedit { left: auto; right: var(--sp-3); bottom: var(--sp-3); width: 400px; }
+
+/* わたし：上で切れないように、色の面を角丸の札にする */
+.me { padding: var(--sp-6) var(--gutter); }
+.me__type { border-radius: var(--r-sheet); }
+.me__type .dish { top: -20px; right: -30px; }

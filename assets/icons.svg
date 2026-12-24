@@ -18,14 +18,14 @@
   <symbol id="plate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.500"/><path d="M3 5v5M3 10v9M21 5v14"/></symbol>
   <symbol id="pin" viewBox="0 0 24 24">
     <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/>
-    <circle cx="12" cy="10" r="2.3"/>
+    <circle cx="12" cy="10" r="2.3" style="fill:var(--icon-hole,none);stroke:var(--icon-hole,currentColor)"/>
   </symbol>
   <symbol id="bookmark" viewBox="0 0 24 24">
     <path d="M6.5 3.5h11v17L12 16.5l-5.5 4v-17Z"/>
   </symbol>
   <symbol id="person" viewBox="0 0 24 24">
-    <circle cx="12" cy="8" r="3.8"/>
-    <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
+    <circle cx="12" cy="7.250" r="3.500"/>
+    <path d="M4.750 20.250v-.5a5 5 0 0 1 5-5h4.500a5 5 0 0 1 5 5v.5z"/>
   </symbol>
   <symbol id="search" viewBox="0 0 24 24">
     <circle cx="10.5" cy="10.5" r="6"/>
