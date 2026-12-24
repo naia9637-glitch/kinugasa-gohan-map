@@ -96,6 +96,7 @@ export async function initMap({ apiKey, mapId, center, zoom = 16, campusLabel, c
     mapId: mapId || 'DEMO_MAP_ID',
     disableDefaultUI: true,
     zoomControl: wide,
+    zoomControlOptions: { position: google.maps.ControlPosition?.LEFT_BOTTOM }, // 右下は「現在地」のボタン
     clickableIcons: false,
     gestureHandling: 'greedy',
   });
@@ -192,7 +193,7 @@ export function setActive(id) {
 // ・重なるほど近いお店は、軒数つきの1つのピンにまとめる。押すと拡大してほどける。
 // ・値段の文字は、大学に近い開いている店から順に、ほかのピンと重ならないものだけ出す。
 // 並べ直すのは、拡大率が0.5変わるごとと、止まったとき（idle）だけ。動くたびに変えると、ちらつくため。
-const CLUSTER_PX = 40;        // これより近いピンをまとめる
+const CLUSTER_PX = 54;        // これより近いピンをまとめる
 const CLUSTER_MAX_ZOOM = 18;  // この拡大率からは、まとめない
 const PIN_R = 20;             // 絵だけのピンの半分の大きさ（px）
 const CLOSED_R = 15;          // 閉まっている店のピン
