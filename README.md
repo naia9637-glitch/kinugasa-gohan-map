@@ -4,11 +4,11 @@
 
 Webデザイン基礎(A) 12班の制作物です。立命館大学 衣笠キャンパスに来たばかりの新入生に向けて、上回生がすすめる衣笠周辺のお店を「毎日開くアプリ」の形で見られるサイトです。
 
-- はじめの5問で「わたしのタイプ」（16タイプ）が決まり、毎日「今日のおすすめ」が出ます。
-- マップ、しぼりこみ、お店の詳細、「行った」の記録、保存とリスト、「どっち派？」（好みを育てる）、月まとめの画像、先輩向けの「お店とご飯の投稿」があります。
+- ホームで食べたい料理の絵を押すと、お店が1軒ずつ出ます。上にスワイプすると次のお店です。
+- マップ、しぼりこみ、「行きたい」「行った」とリスト、タイプ診断（5問・16タイプ）、「どっち派？」、月のまとめ、お店の投稿があります。
 - 記録はすべて**その端末の中（localStorage）**にだけ置きます。アカウント、サーバー、外部への送信はありません。
 - フレームワークなしの静的サイト（HTML／CSS／素の JavaScript）。ビルドはいりません。GitHub Pages にそのまま置けば動きます。
-- 絵（料理の写真やイラスト）が1枚も無くても、全画面が動きます。絵はあとから足せます（「絵を足す」）。
+- 料理の絵（12品）を持っているので、写真が1枚も無くても動きます。写真はお店ごとにあとから足せます（「写真を足す」）。
 
 ---
 
@@ -33,14 +33,15 @@ python -m http.server 8000
 - 手元では `config.json` がないので、地図の代わりに「地図を表示できません」の表示と「Googleマップで開く」リンクが出ます。お店はリストから探せます。地図まで確かめたいときは、下の「手元で地図を確かめる」を見てください。
 - **`?sample=1`** を付けると、テスト用の架空の店（`test/shops.sample.json`、12店）を読み込みます。
   例：`http://localhost:8000/?sample=1#today`
-  付けないときは、本番の `shops.json` だけを読み込みます。`shops.json` が空（`[]`）のときは、各画面に「まだお店が登録されていません」と出ます。
+  付けないときは、本番の `shops.json` だけを読み込みます。`shops.json` が空（`[]`）のときは、「まだ見つかってない」と、投稿への案内が出ます。
 - 画面の切り替えは URL の `#` で行います。ブラウザの「戻る」で前の画面に戻れます。
 
 | URL | 画面 |
 |---|---|
-| `#welcome` | はじめの5問（初めて開いた人だけ。2回目からは `#today`） |
+| `#welcome` | タイプ診断（5問）。「わたし」から始める |
 | `#type` | わたしのタイプ（結果をもう一度見る） |
-| `#today` | 今日（ホーム） |
+| `#today` | ホーム（だれと・なに食べる？） |
+| `#pick` | 答えに合うお店を1軒ずつ（上にスワイプで次） |
 | `#map` | マップ（シート「少し」） |
 | `#list` | マップのシートを半分まで開いた状態（PC では左の一覧） |
 | `#filter` | しぼりこみ |
@@ -115,7 +116,7 @@ python -m http.server 8000
 | `staple` | 主食。`ご飯`／`麺`／`パン`／`その他` |
 | `style` | 種類。`定食`／`丼`／`麺`／`カフェ`／`その他`。しぼりこみの「今の気分」と、今日の気分のチップに使う。書かないときは `genre` からおおまかに決める |
 | `cafe` | カフェとして使えるなら `true`（`style` が `カフェ` なら書かなくてよい） |
-| `picks` | 先輩の推し。1〜2品（3品目以降は出ない）。`price` は数字（円）だけ。`image` は絵のパス（「絵を足す」）。空なら絵の代わりの面 |
+| `picks` | 先輩の推し。1〜2品（3品目以降は出ない）。`price` は数字（円）だけ。`image` は絵のパス（「写真を足す」）。空なら絵の代わりの面 |
 | `specialty` | 名物 |
 | `budget` | 1人あたりの目安の金額。**数字だけ**（`"900円"` ではなく `900`）。しぼりこみの「予算」はこの数字で判断する（書いていない店は、金額を選ぶと出ない） |
 | `hours` | 画面に出す営業時間の文 |
@@ -154,34 +155,35 @@ python -m http.server 8000
 - 閉まっている店は、一覧で薄くなり、下に回ります。地図のピンは灰色で「準備中」と出ます。
 - 時刻は日本時間で判断します。祝日は考えていません。
 
-### 絵を足す
+### 写真を足す
 
-絵が入る場所（料理の面）は、すべて1つの部品 `dish`（`js/ui/dish.js` と `css/components/dish.css`）で描いています。
+写真が無いお店には、品名に合う料理の絵が出ます。写真があるお店は、写真に替わります。
 
-1. 画像を `assets/dishes/` に置く。**推奨：透過の WebP、正方形、800px。** 例：`assets/dishes/kinugasa-don.webp`
+1. 写真を `assets/dishes/` に置く。**推奨：WebP、正方形、800px。**
 2. `shops.json` のその品の `picks[].image` にパスを書く。
    ```json
    { "item": "衣笠丼", "price": 800, "note": "…", "image": "assets/dishes/kinugasa-don.webp" }
    ```
-3. それだけで、今日のカード・一覧・詳細・保存・地図の選んだピン・月まとめの、その品の面が絵に変わります（`alt` は品名）。
 
-- 絵が無いときの面は、色の無い生成りのグレー（`--c-surface-2`）の角丸です。中に文字は入れません。飾りなので読み上げには出しません。
-- 店名や写真（料理の面）の所には、グループの色を付けていません。グループは店名の近くの小さな色の点で表しています。
+### 料理の絵（assets/dishes.svg）
+
+- 真上から見た料理の絵が、`<symbol id="dish-名前">` で1品ずつ入っています。
+- どの絵を出すかは `js/dishes.js` で決めます。品名に「うどん」「カレー」などがあればその絵、無ければお店の `style` の絵です。下に敷く色も同じファイルの `DISH_TONE` です。
+- 絵を足すときは、`dishes.svg` に `<symbol>` を足し、`dishes.js` に名前と当てはまる言葉を足します。
 
 ### おすすめの点数の重みを変える
 
-「今日のおすすめ」の順番は `js/recommend.js` の先頭の `WEIGHTS` の1か所だけで決まります。
+お店が出る順番は `js/recommend.js` の先頭の `WEIGHTS` の1か所だけで決まります。
 
 | 重み | 意味 |
 |---|---|
-| `moodAppetite` / `moodStyle` | 気分のチップに合う（大きく加点） |
 | `typeMain` / `typeOrigin` | わたしのタイプの1・2文字目と店のグループが同じ |
 | `overBudget` | 予算の上限を超える（減点） |
 | `open` | 営業中（閉まっている店は、点数に関係なく下に回す） |
 | `nearMax` / `nearRangeMin` / `far` | 近いほど少し加点。徒歩15分を超えたら減点 |
 | `again` / `notForMe` | 行った記録が「また行く」（加点）／「合わなかった」（大きく減点） |
 | `prefPerPoint` | 「どっち派？」で育った好み1点あたり |
-| `yesterday` | 前の日の「今日のいちばん」と同じ店（少し減点） |
+| `yesterday` | 前の日に最初に出したお店（少し減点） |
 
 ### 端末に保存しているもの（localStorage）
 
@@ -199,7 +201,7 @@ python -m http.server 8000
 
 **消し方**
 
-- アプリの中で：「わたし」→「記録をすべて消す」。上の全部が消え、はじめの5問に戻ります（元に戻せません）。
+- アプリの中で：「わたし」→「記録をすべて消す」。上の全部が消え、ホームに戻ります（元に戻せません）。
 - ブラウザで：開発者ツール →「Application」（アプリケーション）→「Local Storage」→ サイトのアドレス → `kinugasa-gohan:` で始まるキーを消す。
 - プライベートモードなどで保存できない端末でも、画面は動きます（その場合は「記録を残せませんでした」と出ます）。
 
@@ -217,7 +219,7 @@ python -m http.server 8000
   1. **コピー**：JSON をコピーして、班の LINE などに貼る。
   2. **ファイルで保存**：`post-日付-xxxxx.json` を保存して、班に渡す。
   3. **GitHub の Issue で送る**：このリポジトリの「New issue」の画面が、題名と本文が入った状態で開く。送るのは GitHub の画面で本人が押したとき（GitHub のアカウントが必要）。
-- 届いたら、班で内容を確かめ、`shops.json` に貼って `id` を整えてから push してください。写真は投稿できないので、写真があるときは直接受け取り、「絵を足す」の手順で入れてください。
+- 届いたら、班で内容を確かめ、`shops.json` に貼って `id` を整えてから push してください。写真は投稿できないので、写真があるときは直接受け取り、「写真を足す」の手順で入れてください。
 - 書きかけは端末に残ります（`kinugasa-gohan:post-draft`）。「入力を消す」で消せます。
 
 ### 衣笠キャンパスのピンの位置を合わせる
@@ -411,16 +413,14 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 
 見た目を変えるときに、計算やデータの処理（`js/data.js`・`js/state.js`・`js/recommend.js` など）を触らずに済むように分けてあります。
 
-### 色を変える（tokens.css）と、決まり
+### だれのために、どう見せるか
 
-色・文字の大きさ・余白・角丸・動きの速さは、すべて `css/tokens.css` にあります。ここの色を1つ変えると、画面全体と地図のピンに反映されます（ピンの色は `map.js` が `tokens.css` の値を読んで使います）。
-
-- 4つの色（`--c-tomato` `--c-sun` `--c-mint` `--c-pink`）は「店の味のグループ」と「わたしのタイプ」の意味でだけ使います。飾りには使いません。
-- **白い文字は、コバルト（`--c-cobalt`）の上だけ。** ほかの色の上の文字は、いつも墨色（`--c-ink`）にします。トマト色の上の白い文字はコントラストが足りないためです。
-- 選んだ状態は、黒い地＋チェックのアイコンで表します。色だけで区別しません。
-- 枠線と影は使いません（例外：一覧の区切り線、地図のピンの白い縁、地図の上に浮かぶシートのごく弱い影）。
-- 押せる所は44px以上。12pxより小さい字は使いません。
-- `prefers-reduced-motion`（動きを減らす設定）のときは、すべての動きを止めます。
+- 使うのは18〜20歳の新入生。文字より先に料理の絵が目に入るようにします。
+- 色（`--c-tomato` `--c-sun` `--c-mint` `--c-pink` `--c-sky`）は料理の絵の下と、診断・月のまとめの面に大きく敷きます。お店の名前や説明の下には敷きません。文字はいつも黒です。
+- 黒いボタンは「次にすること」。ほかはグレーです。
+- アイコンには文字を付けます（戻る・閉じる・検索など、だれでも分かるものを除く）。メニューは、診断・記録・どっち派？の途中以外は消しません。
+- 押せる所は44px以上。画面の端にある物ほど大きくします。
+- 動きは、料理が転がる・押した絵が広がる、だけ。`prefers-reduced-motion` のときは止めます。
 
 ### どのファイルを触ればどこが変わるか
 
@@ -430,13 +430,15 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 | 1つの部品の見た目（ボタン、チップ、料理の面、シート、ピン…） | `css/components/部品名.css` |
 | 1つの部品・画面の HTML | `js/ui/部品名.js` のテンプレート関数 |
 | 画面の並べ方（スマホ） | `css/layouts/画面名.css` |
-| PC の並べ方（X や Instagram の PC 版のように、左にメニュー・真ん中にスマホと同じ画面・右に地図かおすすめのカード） | `css/layouts/wide.css`（列の幅は先頭の `--nav-w`・`--feed-w`）、右のカードは `js/ui/aside.js` |
+| PC の並べ方（左にメニュー・真ん中にスマホと同じ画面・右に地図） | `css/layouts/wide.css`（列の幅は先頭の `--nav-w`・`--feed-w`） |
 | スマホ／PC の切り替え幅（900px） | `index.html` の `<link id="bp-wide" media="(min-width: 900px)">` の1か所だけ |
 | ボタン名・見出し・空のときの文・エラー文 | `js/strings.js` |
 | しぼりこみの条件・マップの上のチップ | `js/filters.js` の `FILTER_SECTIONS` と `QUICK_CHIPS` |
 | おすすめの点数の重み | `js/recommend.js` の `WEIGHTS` |
-| はじめの5問 | `js/quiz.js`（問いと選択肢の文は `strings.js`） |
-| 味のグループと色の対応 | `js/groups.js`（色そのものは `tokens.css`） |
+| ホームの質問 | `js/ask.js` |
+| 料理の絵と色 | `assets/dishes.svg`・`js/dishes.js` |
+| タイプ診断 | `js/quiz.js`（問いと選択肢の文は `strings.js`） |
+| 味のグループ・リストの色 | `js/groups.js`（色そのものは `tokens.css`） |
 | メニューバーのタブ | `js/tabs.js` の `TABS` |
 | アイコン | `assets/icons.svg`（同じ id のまま描き直せば全部変わる。起動時に読み込んでページの中に入れて使う） |
 | キャンパスのピンの位置 | `js/campus.js` |
@@ -447,7 +449,7 @@ Google Maps Platform を使うには、無料の範囲で使う場合でも、�
 
 - 部品の CSS や JS に、色や数値を直接書かない。`tokens.css` の変数を使う。
 - クラス名は部品ごとに接頭辞をつける（`.row`、`.row__name`、`.row--closed`）。
-- インラインの `style` は使わない（例外：シートを指で引っぱっている間の位置、ピンの色＝`tokens.css` から読んだ値、キャンパスの札をずらす量、好みのバランスの位置、紙ふぶきの飛ぶ方向）。
+- インラインの `style` は使わない（例外：シートを指で引っぱっている間の位置、キャンパスの札をずらす量、好みのバランスの位置）。
 - `js/data.js`・`js/state.js`・`js/recommend.js`・`js/quiz.js`・`js/compare.js`・`js/stats.js`・`js/post.js` は DOM を触らない。`js/ui/*.js` は受け取ったデータを描画するだけ。
 - localStorage の読み書きは `js/state.js` だけで、すべて try/catch で囲む。
 
@@ -492,18 +494,21 @@ data/types.json        16タイプ（コード・名前・料理・キャッチ�
 data/meanings.json     4つの軸の意味
 test/shops.sample.json 動作確認用の架空の店（?sample=1 のときだけ読む）
 assets/icons.svg       アイコンのスプライト
-assets/dishes/         料理の絵を置く場所（picks[].image にパスを書く）
+assets/dishes.svg      料理の絵（12品）
+assets/dishes/         料理の写真を置く場所（picks[].image にパスを書く）
 css/tokens.css         見た目の値（CSS変数）だけ
 css/base.css           リセットと土台・色の面（tone--*）
-css/components/*.css   部品ごと（button, chip, dish, shop, tile, card, form, tabbar, sheet, pin, empty, fallback, dialog, toast, confetti, aside）
-css/layouts/*.css      画面ごと（app, map, today, detail, visit, saved, welcome, compare, me, month, post）と PC 用（wide）
+css/components/*.css   部品ごと（button, chip, shop, form, tabbar, sheet, pin, empty, fallback, dialog, toast）
+css/layouts/*.css      画面ごと（app, map, ask, detail, visit, saved, welcome, compare, me, month, post）と PC 用（wide）
 js/app.js              起動と画面の切り替え（ルーティング）、操作のつなぎ込み
 js/state.js            状態と、それを変える関数・localStorage（DOMを触らない）
 js/data.js             データの読み込みと、徒歩分・営業中・検索・絞り込み・並べ替えの計算（DOMを触らない）
 js/campus.js           キャンパスの位置と、キャンパスのピンの位置・ずらす量
-js/groups.js           味のグループと色の対応
-js/recommend.js        今日のおすすめの点数（重みは先頭の WEIGHTS）
-js/quiz.js             はじめの5問と、答えからタイプを決める計算
+js/ask.js              ホームの質問と、答えに合うお店の選び方
+js/dishes.js           品名・種類と料理の絵の対応
+js/groups.js           味のグループ・リストの色
+js/recommend.js        お店が出る順番の点数（重みは先頭の WEIGHTS）
+js/quiz.js             タイプ診断の5問と、答えからタイプを決める計算
 js/compare.js          どっち派？の問題の作り方と、好みの点の足し方
 js/stats.js            わたし・月まとめの数字
 js/post.js             投稿の JSON・Googleマップのリンクの読み取り・Issue の URL
@@ -513,5 +518,5 @@ js/actions.js          data-action を app.js の handlers につなぐ
 js/tabs.js             メニューバーのタブの配列
 js/filters.js          しぼりこみの条件とマップの上のチップ
 js/strings.js          画面に出る文言
-js/ui/*.js             部品・画面ごとの描画（dish, row, shop, today, mapview, sheet, filter, detail, visit, saved, welcome, compare, me, month, post, dialog, pin, pinedit, share-image, toast, confetti, empty, tabbar, aside）
+js/ui/*.js             部品・画面ごとの描画（art, ask, pick, row, shop, mapview, sheet, filter, detail, visit, saved, welcome, compare, me, month, post, dialog, pin, pinedit, share-image, toast, empty, tabbar）
 ```
