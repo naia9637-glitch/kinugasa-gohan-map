@@ -1,5 +1,6 @@
 import { withOrigin } from './data.js';
 import { mergePosts } from './post.js';
+import { makeKey, makeRef } from './secret.js';
 
 // state.js — アプリの状態と、それを変える関数。端末への保存（localStorage）もここだけ。
 // 画面（DOM）は触らない。変わったら subscribe した関数を呼ぶ。
@@ -98,7 +99,8 @@ export function initStorage() {
   state.postDraft = obj(read('postDraft', {}));
   // 写真は、自分で小さくした JPEG だけを信じる（保存された中身が書きかえられていても、ほかの物は開かない）
   state.posts = arr(read('posts', [])).filter((p) => p && p.id && p.item)
-    .map((p) => ({ ...p, photo: /^data:image\/jpeg;base64,/.test(p.photo || '') ? p.photo : '' }));
+    .map((p) => ({ ...p, key: /^[0-9A-Z]{16}$/.test(p.key || '') ? p.key : makeKey(), ref: /^[0-9a-z]{8}$/.test(p.ref || '') ? p.ref : makeRef(), photo: /^data:image\/jpeg;base64,/.test(p.photo || '') ? p.photo : '' }));
+  if (state.posts.length) write('posts'); // 番号の無い古い投稿にも、番号を付けて残す
 }
 
 /** 記録をすべて消す */

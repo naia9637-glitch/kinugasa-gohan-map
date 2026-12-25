@@ -2,6 +2,7 @@
 // 投稿は押した人の端末の中に入る。サーバーには送らない。みんなに見せるときは、画像か文字を班に送る。
 import { normalizeShop } from './data.js';
 import { styleOfFood } from './dishes.js';
+import { makeKey, makeRef, showKey } from './secret.js';
 
 export const GRADES = ['1回生', '2回生', '3回生', '4回生', '院生'];
 export const COMMENT_MAX = 60;
@@ -34,8 +35,8 @@ const yen = (v) => {
   return text(v) && Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n) : null;
 };
 
-/** 投稿番号：端末に残っている本人だけが知っている番号。公開するデータ（shops.json）には書かない */
-export const postNo = (p) => (String(p.id).replace(/[^a-z0-9]/gi, '').slice(1).toUpperCase().match(/.{1,4}/g) || []).join('-');
+/** 投稿番号：この端末の持ち主だけが知っている番号。画像にも、公開するデータにも書かない */
+export const postNo = (p) => showKey(p.key);
 
 /** 足りない項目の名前（画面の上から順）。空ならそろっている */
 export function missingFields(d) {
@@ -52,6 +53,8 @@ export function makePost(d, photo = '', now = Date.now()) {
   const loc = Number.isFinite(d.lat) && Number.isFinite(d.lng) ? { lat: d.lat, lng: d.lng } : parseLatLng(d.mapUrl);
   return {
     id: `p${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    key: makeKey(),   // 投稿番号（秘密）
+    ref: makeRef(),   // 公開してもよい番号
     at: now,
     shopId: d.shopId || '',
     name: text(d.name),
@@ -89,7 +92,7 @@ export function mergePosts(shops, posts) {
 export function entryJson(p) {
   const d = new Date(p.at);
   return JSON.stringify({
-    id: p.shopId || `post-${p.at.toString(36)}`, name: p.name, style: styleOfFood(p.item) || undefined,
+    id: p.shopId || `post-${p.ref}`, name: p.name, style: styleOfFood(p.item) || undefined,
     picks: [{ item: p.item, price: p.price ?? undefined }], budget: p.price ?? undefined,
     lat: p.lat, lng: p.lng, comment: p.comment || undefined, by: p.by,
     checkedAt: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
