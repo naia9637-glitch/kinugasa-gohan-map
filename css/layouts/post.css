@@ -1,5 +1,6 @@
 /* post.css — 食べたものを投稿 */
 .post__form { display: grid; gap: var(--sp-6); }
+.post__form .post__rules { justify-self: center; margin-top: calc(var(--sp-5) * -1); font-size: var(--fs-sm); }
 .post h2 { font-size: var(--fs-lg); }
 .post__err { color: var(--c-error); font-size: var(--fs-sm); font-weight: 700; }
 .post__err:empty { display: none; }

@@ -127,9 +127,11 @@ export function unreadNews() {
 }
 export function setNews(news) { state.news = news; emit('news'); }
 /** お知らせの画面を開いたとき：全部読んだことにする（新しかった物の印は、開いている間だけ残す） */
-export function openNews() {
-  state.newsNew = unreadNews();
-  if (state.newsNew.length) setMeta({ newsRead: state.news.map((n) => n.id) }, { silent: true });
+export function openNews(id = '') {
+  // 1件のページから一覧に戻ったときは、新しい印をそのまま残す
+  const unread = unreadNews();
+  if (unread.length || !id) state.newsNew = unread.length ? unread : state.newsNew;
+  if (unread.length) setMeta({ newsRead: state.news.map((n) => n.id) }, { silent: true });
 }
 
 // ---------- 画面 ----------

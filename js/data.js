@@ -46,7 +46,9 @@ export async function loadNews(url = 'data/news.json') {
     if (!res.ok) throw new Error(res.status);
     const raw = await res.json();
     return (Array.isArray(raw) ? raw : []).filter((n) => n && n.id && n.title)
-      .map((n) => ({ id: String(n.id), date: String(n.date || ''), title: String(n.title), text: String(n.text || ''), href: /^(#|https:\/\/)/.test(n.href || '') ? n.href : '' }))
+      .map((n) => ({ id: String(n.id), date: String(n.date || ''), title: String(n.title), text: String(n.text || ''),
+        tone: ['tomato', 'sun', 'mint', 'pink', 'sky'].includes(n.tone) ? n.tone : 'sun', dish: String(n.dish || 'don'), image: String(n.image || ''), alt: String(n.alt || ''), caption: String(n.caption || ''),
+        sections: (Array.isArray(n.sections) ? n.sections : []).map((s) => ({ ...s, href: /^(#|https:\/\/)/.test(s.href || '') ? s.href : '' })) }))
       .sort((a, b) => b.date.localeCompare(a.date));
   } catch (err) {
     console.warn('news:', err?.message || err);

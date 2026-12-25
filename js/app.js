@@ -44,7 +44,8 @@ import {
   topbarTemplate, badgeTemplate, quickChipsTemplate, controlsTemplate, loadingTemplate, fallbackTemplate,
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
-import { newsTemplate } from './ui/news.js';
+import { newsTemplate, newsDetailTemplate } from './ui/news.js';
+import { docTemplate } from './ui/doc.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
@@ -84,6 +85,9 @@ const SCREENS = {
   month: { view: 'page', render: renderMonth },
   post: { view: 'page', render: renderPost },
   news: { view: 'page', render: renderNews },
+  rules: { view: 'page', render: () => docTemplate('rules') },
+  privacy: { view: 'page', render: () => docTemplate('privacy') },
+  terms: { view: 'page', render: () => docTemplate('terms') },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -108,7 +112,7 @@ let enterTimer = null;
 function parseRoute(hash) {
   let h = (hash || '').replace(/^#/, '');
   try { h = decodeURIComponent(h); } catch { /* そのまま使う */ }
-  const m = /^(shop|visit)=(.+)$/.exec(h);
+  const m = /^(shop|visit|news)=(.+)$/.exec(h);
   if (m) return { name: m[1], id: m[2] };
   if (Object.prototype.hasOwnProperty.call(SCREENS, h)) return { name: h };
   return { name: 'today' };
@@ -149,7 +153,7 @@ function enterRoute(route) {
     S.setMeta({ todayOpened: { date: dayKey(), id: route.id } }, { silent: true });
   }
   if (route.name === 'visit') S.startVisit(route.id);
-  if (route.name === 'news') S.openNews();
+  if (route.name === 'news') S.openNews(route.id);
   if (route.name === 'filter' && !st.filterDraft) S.openFilterDraft();
   if (route.name !== 'filter' && st.filterDraft) S.dropFilterDraft();
   if (route.name === 'compare' && (!st.compare || st.compare.index >= st.compare.pairs.length)) {
@@ -240,6 +244,11 @@ function renderToday(state) {
 
 function renderNews(state) {
   if (!booted) return '<p class="boot"></p>';
+  if (state.route.id) {
+    const i = state.news.findIndex((n) => n.id === state.route.id);
+    if (i < 0) return `<div class="page">${emptyTemplate({ title: STR.news.notFound, actions: [{ href: '#news', label: STR.news.title, primary: true }] })}</div>`;
+    return newsDetailTemplate({ item: state.news[i], next: state.news[i + 1] || null });
+  }
   return newsTemplate({ items: state.news.map((n) => ({ ...n, isNew: state.newsNew.includes(n.id) })) });
 }
 
@@ -440,7 +449,7 @@ function render(state, changed) {
   if (MAP_ROUTES.has(route.name)) els.mapview.dataset.maproute = '1';
   else delete els.mapview.dataset.maproute;
 
-  const current = ['shop', 'visit', 'news'].includes(route.name) ? lastTabName : route.name;
+  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms'].includes(route.name) ? lastTabName : route.name;
   setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
@@ -1217,7 +1226,7 @@ async function boot() {
   configLoaded = true;
   S.setTypes(types);
   S.setNews(news);
-  if (S.getState().route.name === 'news') S.openNews();
+  if (S.getState().route.name === 'news') S.openNews(S.getState().route.id);
   try {
     S.setShops(await loadShops({ sample: USE_SAMPLE }));
   } catch (err) {

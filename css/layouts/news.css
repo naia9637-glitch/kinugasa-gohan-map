@@ -8,9 +8,46 @@
 @keyframes ring { 15% { rotate: 16deg; } 35% { rotate: -13deg; } 55% { rotate: 8deg; } 75% { rotate: -4deg; } }
 
 .news__head { display: flex; align-items: center; gap: var(--sp-1); margin-left: calc(var(--sp-3) * -1); }
-.news__row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) 0; }
+.news__row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
 .news__row:active { background: var(--c-fill); }
-.news__text { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.6; }
-.news__text b { font-size: var(--fs-lg); line-height: 1.45; }
+.news__text { display: grid; flex: 1; min-width: 0; line-height: 1.6; }
+.news__text b { line-height: 1.45; text-wrap: balance; word-break: auto-phrase; }
 .news__text time { color: var(--c-ink-sub); font-size: var(--fs-sm); }
 .news__row.is-new time::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 8px; border-radius: 50%; background: var(--c-tomato); }
+.news__thumb { position: relative; flex: none; width: 92px; height: 92px; overflow: hidden; border-radius: 18px; }
+.news__thumb img { position: absolute; left: 14px; top: 14px; width: 84px; max-width: none; border-radius: 8px 0 0 0; }
+.news__thumb .dish { position: absolute; left: 12px; top: 14px; width: 104px; max-width: none; }
+.news__docs { margin-top: var(--sp-5); font-size: var(--fs-lg); }
+.page--news .doclinks { padding: 0; }
+
+/* 1件のページ：色の面から、スクショがのぞく */
+.newsone__top { position: relative; }
+.newsone__top .round { position: absolute; left: var(--sp-3); top: max(var(--sp-3), env(safe-area-inset-top)); }
+.newsone__top small { position: absolute; right: 8px; bottom: 6px; padding: 1px 8px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-xs); }
+.newsone__cover { position: relative; display: block; height: min(330px, 52vh); overflow: hidden; }
+.newsone__cover img { position: absolute; left: 50%; top: 40px; width: min(76%, 330px); max-width: none; border: 5px solid var(--c-bg); border-radius: 26px; transform: translateX(-50%) rotate(-3deg); }
+.newsone__cover .dish { position: absolute; left: 50%; top: 34px; width: 330px; transform: translateX(-50%); }
+.newsone__body { display: grid; gap: var(--sp-5); padding: var(--sp-5) var(--gutter) var(--sp-8); }
+.newsone__body > time { color: var(--c-ink-sub); font-size: var(--fs-sm); line-height: 1; }
+.newsone h1 { margin-top: calc(var(--sp-3) * -1); font-size: var(--fs-xxl); letter-spacing: -0.02em; text-wrap: balance; word-break: auto-phrase; }
+.newsone__lead { margin-top: calc(var(--sp-3) * -1); font-size: var(--fs-lg); }
+.newsone section { display: grid; gap: var(--sp-1); }
+.newsone section h2 { font-size: var(--fs-xl); text-wrap: balance; word-break: auto-phrase; }
+.newsone__shot { width: 100%; margin-top: var(--sp-2); border-radius: 20px; }
+.newsone section .btn { justify-self: start; min-height: 50px; margin-top: var(--sp-2); }
+.newsone__next { margin-top: var(--sp-4); }
+
+/* きまりのページ */
+.news__head h1 { font-size: clamp(24px, 7.6vw, 30px); white-space: nowrap; }
+.doc { gap: var(--sp-5); padding-bottom: var(--sp-8); line-height: 1.8; }
+.doc__lead { font-size: var(--fs-lg); font-weight: 700; line-height: 1.65; text-wrap: pretty; }
+.doc section h2 { margin-bottom: var(--sp-1); font-size: var(--fs-lg); }
+.doc section ul { display: grid; gap: var(--sp-1); margin-top: var(--sp-1); }
+.doc section:not(.doc__block) li { padding-left: 1.1em; text-indent: -1.1em; }
+.doc section:not(.doc__block) li::before { content: "・"; display: inline-block; width: 1.1em; text-indent: 0; }
+.doc .link { margin-right: var(--sp-4); }
+.doc__block { padding: var(--sp-4); border-radius: var(--r-sheet); }
+.doc__block h2 { font-size: var(--fs-xl); }
+.doc__block li { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-2); font-weight: 700; line-height: 1.6; }
+.doc__block li .icon { margin-top: 4px; stroke-width: 3.4; }
+.doc__others { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }

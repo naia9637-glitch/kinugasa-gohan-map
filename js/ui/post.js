@@ -91,6 +91,7 @@ export function postTemplate({ draft, shop, photo, photoBusy, suggest, errors = 
         <input class="field__input" id="post-comment" type="text" data-post="comment" value="${esc(draft.comment || '')}" placeholder="${esc(P.commentPlaceholder)}" maxlength="${COMMENT_MAX}" autocomplete="off"></label>
       ${byField(draft, errors)}
       <button type="button" class="btn btn--primary btn--block" data-action="post-submit">${esc(P.submit)}</button>
+      <a class="link post__rules" href="#rules">${esc(P.rules)}</a>
     </div>
     ${mineList(posts)}
   </div>`;

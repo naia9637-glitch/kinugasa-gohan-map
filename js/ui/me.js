@@ -2,6 +2,7 @@
 import { esc, icon } from './dom.js';
 import { dishSvg } from './art.js';
 import { dishOfFood, toneOf } from '../dishes.js';
+import { docLinks } from './news.js';
 import { STR } from '../strings.js';
 
 const M = STR.me;
@@ -36,5 +37,7 @@ export function meTemplate({ type, stats, balance, budgetText, changed, month, w
     <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
     ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
     <ul class="setrows">${rows.map(row).join('')}</ul>
+    <h2 class="me__docs">${esc(STR.news.docs)}</h2>
+    ${docLinks()}
   </div>`;
 }

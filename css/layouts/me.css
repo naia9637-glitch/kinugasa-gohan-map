@@ -18,3 +18,4 @@
 .setrow { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 58px; font-weight: 700; text-align: left; }
 .setrow span { flex: 1; }
 .setrow small { font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.me__docs { padding: var(--sp-5) var(--gutter) 0; font-size: var(--fs-md); }

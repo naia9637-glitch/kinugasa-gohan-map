@@ -53,6 +53,8 @@ python -m http.server 8000
 | `#month` | 月まとめカード |
 | `#post` | 食べたものを投稿する |
 | `#news` | お知らせ（ホームのベルから開く） |
+| `#news=お知らせのid` | お知らせの1件 |
+| `#rules` / `#privacy` / `#terms` | 投稿の注意／プライバシーポリシー／利用規約 |
 
 ### 手元で地図を確かめる（一時的に localhost を許可する）
 
@@ -159,12 +161,24 @@ python -m http.server 8000
 `data/news.json` の一番上に足して push すると、ホームのベルに赤い数字が付きます。開くと消えます。
 
 ```json
-{ "id": "2026-12-25-bell", "date": "2026-12-25", "title": "見出し", "text": "1〜2文で", "href": "#map" }
+{
+  "id": "2026-12-25-bell", "date": "2026-12-25",
+  "title": "見出し", "text": "1〜2文で",
+  "tone": "tomato", "image": "assets/news/bell.jpg", "alt": "写っているものの説明",
+  "sections": [
+    { "title": "小見出し", "text": "説明", "image": "（あれば）", "alt": "", "href": "#map", "link": "ボタンの文字" }
+  ]
+}
 ```
 
 - `id` はほかと重ならない文字にする。同じ `id` のまま書き直しても、読んだ人のベルはもう鳴りません。
-- `href` は押したときに開く場所。無ければ書かない。
+- `tone` は絵の下の色（tomato / sun / mint / pink / sky）。スクショが無ければ `"dish": "don"` のように料理の絵を出せます。
+- スクショは `assets/news/` に、幅760px・100KBくらいの JPEG で置く。地図を写すときは「地図データ ©Google」が見えるようにする（`caption` に書けます）。
 - サイトを開いたときに見るベルです。スマホの通知（プッシュ通知）は、サーバーがいるので出ません。
+
+### サイトのきまりを直す
+
+投稿の注意・プライバシーポリシー・利用規約の文は `js/docs.js` にあります。**端末に保存するものや、外に送るものを変えたら、プライバシーポリシーも必ず直してください。** 連絡先のリンクは `CONTACT_URL` です。
 
 ### 地図のピンのまとまり方
 
@@ -521,6 +535,7 @@ js/compare.js          どっち派？の問題の作り方と、好みの点の
 js/stats.js            わたし・月まとめの数字
 js/post.js             投稿の中身・必須の確認・お店への重ね合わせ・Googleマップのリンクの読み取り（DOMを触らない）
 js/photo.js            投稿の写真を端末の中で小さくする
+js/docs.js             投稿の注意・プライバシーポリシー・利用規約の文
 js/places.js           リストに無いお店を Googleマップから探す（Places API）
 js/map.js              Googleマップまわりだけ
 js/actions.js          data-action を app.js の handlers につなぐ
