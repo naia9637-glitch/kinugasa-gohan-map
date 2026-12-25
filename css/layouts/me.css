@@ -19,3 +19,7 @@
 .setrow span { flex: 1; }
 .setrow small { font-size: var(--fs-sm); color: var(--c-ink-sub); }
 .me__docs { padding: var(--sp-5) var(--gutter) 0; font-size: var(--fs-md); }
+.myposts .rows { padding: 0 var(--gutter); }
+.myposts .setrow { padding: 0 var(--gutter); }
+.myposts__none { padding: var(--sp-1) var(--gutter) 0; color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.mypost .detail__body { padding-bottom: var(--sp-8); }

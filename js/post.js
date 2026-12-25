@@ -34,6 +34,9 @@ const yen = (v) => {
   return text(v) && Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n) : null;
 };
 
+/** 投稿番号：端末に残っている本人だけが知っている番号。公開するデータ（shops.json）には書かない */
+export const postNo = (p) => (String(p.id).replace(/[^a-z0-9]/gi, '').slice(1).toUpperCase().match(/.{1,4}/g) || []).join('-');
+
 /** 足りない項目の名前（画面の上から順）。空ならそろっている */
 export function missingFields(d) {
   const out = [];
@@ -86,7 +89,7 @@ export function mergePosts(shops, posts) {
 export function entryJson(p) {
   const d = new Date(p.at);
   return JSON.stringify({
-    id: p.shopId || `post-${p.id}`, name: p.name, style: styleOfFood(p.item) || undefined,
+    id: p.shopId || `post-${p.at.toString(36)}`, name: p.name, style: styleOfFood(p.item) || undefined,
     picks: [{ item: p.item, price: p.price ?? undefined }], budget: p.price ?? undefined,
     lat: p.lat, lng: p.lng, comment: p.comment || undefined, by: p.by,
     checkedAt: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,

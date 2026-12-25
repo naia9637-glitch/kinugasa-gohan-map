@@ -3,6 +3,7 @@ import { esc, icon } from './dom.js';
 import { dishSvg } from './art.js';
 import { dishOfFood, toneOf } from '../dishes.js';
 import { docLinks } from './news.js';
+import { myPosts } from './mypost.js';
 import { STR } from '../strings.js';
 
 const M = STR.me;
@@ -17,8 +18,8 @@ function row({ href, action, label, value = '' }) {
   return `<li>${href ? `<a class="setrow" href="${esc(href)}">${inner}</a>` : `<button type="button" class="setrow" data-action="${esc(action)}">${inner}</button>`}</li>`;
 }
 
-/** props: { type|null, stats, balance, budgetText, changed, month, warning } */
-export function meTemplate({ type, stats, balance, budgetText, changed, month, warning }) {
+/** props: { type|null, stats, balance, budgetText, changed, month, warning, posts } */
+export function meTemplate({ type, stats, balance, budgetText, changed, month, warning, posts = [] }) {
   const R = M.rows;
   const dish = type ? (dishOfFood(type.dish) || 'plate') : 'don';
   const rows = [
@@ -37,6 +38,7 @@ export function meTemplate({ type, stats, balance, budgetText, changed, month, w
     <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
     ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
     <ul class="setrows">${rows.map(row).join('')}</ul>
+    ${myPosts(posts)}
     <h2 class="me__docs">${esc(STR.news.docs)}</h2>
     ${docLinks()}
   </div>`;

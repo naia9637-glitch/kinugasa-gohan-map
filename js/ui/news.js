@@ -6,6 +6,8 @@ import { DOCS, DOC_ORDER } from '../docs.js';
 import { STR } from '../strings.js';
 
 const N = STR.news;
+/** きまりと、依頼フォーム */
+const DOC_LINKS = [...DOC_ORDER.map((k) => [k, DOCS[k].title]), ['request', STR.request.title]];
 const back = `<button type="button" class="round" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button>`;
 
 /** ホームのベル。まだ読んでいないお知らせがあるときだけ、赤い丸に数を出す */
@@ -17,7 +19,7 @@ export function bellTemplate(unread) {
 const cover = (n, cls, alt = '') => `<span class="${cls} tone--${esc(n.tone)}">${n.image ? `<img src="${esc(n.image)}" alt="${esc(alt)}">` : dishSvg(esc(n.dish))}</span>`;
 
 /** 投稿の注意・プライバシーポリシー・利用規約への行 */
-export const docLinks = () => `<ul class="setrows doclinks">${DOC_ORDER.map((k) => `<li><a class="setrow" href="#${k}"><span>${esc(DOCS[k].title)}</span>${icon('chevron-right', 'icon--sm')}</a></li>`).join('')}</ul>`;
+export const docLinks = () => `<ul class="setrows doclinks">${DOC_LINKS.map(([k, title]) => `<li><a class="setrow" href="#${k}"><span>${esc(title)}</span>${icon('chevron-right', 'icon--sm')}</a></li>`).join('')}</ul>`;
 
 const newsRow = (n, current) => `<li><a class="news__row ${n.isNew ? 'is-new' : ''}" href="#news=${encodeURIComponent(n.id)}" ${n.id === current ? 'aria-current="page"' : ''}>
   ${cover(n, 'news__thumb')}
@@ -40,7 +42,7 @@ export function newsDeskTemplate({ items, current, bodyHtml }) {
       <p class="desk__title">${esc(N.title)}</p>
       <ul>${items.map((n) => newsRow(n, current)).join('')}</ul>
       <p class="desk__label">${esc(N.docs)}</p>
-      <ul>${DOC_ORDER.map((k) => `<li><a class="setrow" href="#${k}" ${k === current ? 'aria-current="page"' : ''}><span>${esc(DOCS[k].title)}</span></a></li>`).join('')}</ul>
+      <ul>${DOC_LINKS.map(([k, title]) => `<li><a class="setrow" href="#${k}" ${k === current ? 'aria-current="page"' : ''}><span>${esc(title)}</span></a></li>`).join('')}</ul>
     </nav>
     <div class="desk__main">${bodyHtml}</div>
   </div>`;

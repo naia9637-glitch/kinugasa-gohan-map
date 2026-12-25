@@ -16,7 +16,7 @@ import { rankShops } from './recommend.js';
 import { QUESTIONS, profileFromAnswers } from './quiz.js';
 import { makePairs, applyChoice, COMPARE_ROUNDS } from './compare.js';
 import { balance, typeMayHaveChanged, meStats, lastRatings, monthSummary, visitsInMonth } from './stats.js';
-import { missingFields, makePost, entryJson, initialLetter, parseLatLng } from './post.js';
+import { missingFields, makePost, entryJson, initialLetter, parseLatLng, postNo } from './post.js';
 import { shrinkPhoto } from './photo.js';
 import * as S from './state.js';
 import * as MapApi from './map.js';
@@ -46,6 +46,8 @@ import {
 } from './ui/mapview.js';
 import { newsTemplate, newsDetailTemplate, newsDeskTemplate } from './ui/news.js';
 import { docTemplate } from './ui/doc.js';
+import { requestTemplate, requestText, missingRequest } from './ui/request.js';
+import { myPostTemplate } from './ui/mypost.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
@@ -88,6 +90,8 @@ const SCREENS = {
   rules: { view: 'page', render: renderDoc },
   privacy: { view: 'page', render: renderDoc },
   terms: { view: 'page', render: renderDoc },
+  request: { view: 'page', render: renderRequest },
+  mypost: { view: 'page', render: renderMyPost },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -112,7 +116,7 @@ let enterTimer = null;
 function parseRoute(hash) {
   let h = (hash || '').replace(/^#/, '');
   try { h = decodeURIComponent(h); } catch { /* そのまま使う */ }
-  const m = /^(shop|visit|news)=(.+)$/.exec(h);
+  const m = /^(shop|visit|news|mypost)=(.+)$/.exec(h);
   if (m) return { name: m[1], id: m[2] };
   if (Object.prototype.hasOwnProperty.call(SCREENS, h)) return { name: h };
   return { name: 'today' };
@@ -164,6 +168,7 @@ function enterRoute(route) {
   }
   if (st.dialog) S.setDialog(null);
   if (from) hideStaleToast();
+  if (from?.name === 'request' && route.name !== 'request') { reqDraft = {}; reqErrors = []; reqDone = false; }
   if (from?.name === 'post' && route.name !== 'post') { postDone = ''; postErrors = []; }
   if (TAB_ROUTES.has(route.name)) lastTabName = route.name;
   prevRoute = route;
@@ -259,6 +264,28 @@ function renderNews(state) {
 function renderDoc(state) {
   const name = state.route.name;
   return isWide() ? newsDeskTemplate({ items: state.news.map((n) => ({ ...n, isNew: false })), current: name, bodyHtml: docTemplate(name) }) : docTemplate(name);
+}
+
+/** 削除・異議申し立てのフォーム。書いた内容は、端末にも残さない（画面を離れたら消える） */
+let reqDraft = {};
+let reqErrors = [];
+let reqDone = false;
+function renderRequest(state) {
+  const bodyHtml = requestTemplate({
+    draft: reqDraft, errors: reqErrors, done: reqDone, canShare: !!navigator.share,
+    posts: sortedPosts(state).slice(0, 6).map((p) => ({ id: p.id, label: p.item })),
+  });
+  return isWide() ? newsDeskTemplate({ items: state.news.map((n) => ({ ...n, isNew: false })), current: 'request', bodyHtml }) : bodyHtml;
+}
+
+const sortedPosts = (state) => [...state.posts].sort((a, b) => b.at - a.at);
+const shopOfPost = (state, id) => state.shops.find((s) => s.mine?.some((p) => p.id === id));
+
+function renderMyPost(state) {
+  const post = state.posts.find((p) => p.id === state.route.id);
+  if (!post) return booted ? `<div class="page">${emptyTemplate({ title: STR.mypost.notFound, actions: [{ href: '#me', label: STR.tabs.me, primary: true }] })}</div>` : '<p class="boot"></p>';
+  const shop = shopOfPost(state, post.id);
+  return myPostTemplate({ post, shopHref: shop ? `#shop=${encodeURIComponent(shop.id)}` : '' });
 }
 
 function renderPick(state) {
@@ -389,6 +416,7 @@ function renderMe(state) {
     month: jst().m,
     budgetText: STR.me.budgetValue[max ?? 'any'] || STR.yen(max),
     changed: typeMayHaveChanged(state.profile, state.prefs),
+    posts: sortedPosts(state),
     warning: state.storageOk ? '' : STR.common.storageError,
   });
 }
@@ -458,7 +486,7 @@ function render(state, changed) {
   if (MAP_ROUTES.has(route.name)) els.mapview.dataset.maproute = '1';
   else delete els.mapview.dataset.maproute;
 
-  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms'].includes(route.name) ? lastTabName : route.name;
+  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms', 'request', 'mypost'].includes(route.name) ? lastTabName : route.name;
   setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
@@ -950,7 +978,7 @@ const handlers = {
     try {
       const canvas = await drawPostCard({
         photo: p.photo, dish, tone: toneOf(dish), item: p.item, price: p.price !== null ? STR.yen(p.price) : '',
-        shop: p.name, comment: p.comment, by: p.by, footer: STR.siteName,
+        shop: p.name, comment: p.comment, by: p.by, footer: STR.siteName, no: `${STR.mypost.no} ${postNo(p)}`,
       });
       const result = await shareCanvas(canvas, `kinugasa-gohan-${p.id}.jpg`, `${p.name} ${p.item}`, 'image/jpeg');
       if (result === 'saved') showToast(STR.post.imageSaved);
@@ -967,6 +995,39 @@ const handlers = {
     removedPost = S.removePost(id) || null;
     showToast(STR.post.deleted, { action: { action: 'post-undo', label: STR.post.undo } });
   },
+  'mypost-delete': ({ id }) => { handlers['post-delete']({ id }); goBack('#me'); },
+
+  // 削除・異議申し立て
+  'request-for': ({ id }) => {
+    const p = S.getState().posts.find((x) => x.id === id);
+    if (p) reqDraft = { kind: 'remove', postId: id, target: STR.request.postLabel(p.item, postNo(p)) };
+    location.hash = '#request';
+  },
+  'request-kind': ({ value }) => { reqDraft.kind = value; reqErrors = reqErrors.filter((k) => k !== 'kind'); render(S.getState()); },
+  'request-post': ({ id }) => {
+    const p = S.getState().posts.find((x) => x.id === id);
+    if (!p) return;
+    reqDraft = { ...reqDraft, postId: id, target: STR.request.postLabel(p.item, postNo(p)) };
+    reqErrors = reqErrors.filter((k) => k !== 'target');
+    render(S.getState());
+  },
+  'request-submit': () => {
+    reqErrors = missingRequest(reqDraft);
+    reqDone = !reqErrors.length;
+    render(S.getState());
+    if (reqDone) { els.page.scrollTop = 0; return; }
+    const el = $(`req-${reqErrors[0]}`);
+    el?.scrollIntoView({ block: 'center' });
+    if (reqErrors[0] !== 'kind') el?.focus({ preventScroll: true });
+  },
+  'request-edit': () => { reqDone = false; render(S.getState()); els.page.scrollTop = 0; },
+  'request-copy': async () => showToast(await copyText(requestText(reqDraft)) ? STR.request.copied : STR.post.copyFailed),
+  'request-share': async () => {
+    try { await navigator.share({ text: requestText(reqDraft) }); } catch (err) { if (err?.name !== 'AbortError') handlers['request-copy'](); }
+  },
+  'request-shop': ({ id }) => { reqDraft = { kind: 'fix', target: shopById(S.getState(), id)?.name || '' }; location.hash = '#request'; },
+  // だれでも見られるページに貼る用：連絡先は入れない
+  'request-github': async () => { showToast(await copyText(requestText(reqDraft, { withContact: false })) ? STR.request.copied : STR.post.copyFailed); },
   'post-undo': () => { if (removedPost) S.addPost(removedPost); removedPost = null; hideToast(); },
 
   // キャンパスのピンの位置合わせ（?pinedit=1）
@@ -1045,6 +1106,11 @@ function onInput(e) {
   else if (kind === 'dialog-shop-q') {
     dialogDraft.q = el.value;
     setHtml($('dlg-shop-list'), pickShopRows(pickShopResults(st, el.value)));
+  } else if (el.dataset.req) {
+    const k = el.dataset.req;
+    reqDraft[k] = el.value;
+    if (k === 'target') reqDraft.postId = '';
+    if (reqErrors.includes(k)) { reqErrors = reqErrors.filter((x) => x !== k); $(`err-req-${k}`).textContent = ''; }
   } else if (el.dataset.initial) onInitialInput(el);
   else if (el.dataset.post) {
     const field = el.dataset.post;
