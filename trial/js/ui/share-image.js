@@ -111,7 +111,7 @@ export async function drawTypeCard({ code, name, catchText, dish, tone, footer }
 }
 
 /** 投稿の1枚（写真＋文字） props: { photo, dish, tone, item, price, shop, comment, by, footer } */
-export async function drawPostCard({ photo, dish, tone, item, price, shop, comment, by, footer }) {
+export async function drawPostCard({ photo, dish, tone, item, price, shop, comment, by, footer, no = '' }) {
   await fontsReady();
   const h = 1350;
   const { canvas, ctx } = setup(h);
@@ -133,8 +133,9 @@ export async function drawPostCard({ photo, dish, tone, item, price, shop, comme
   text(ctx, [shop, price].filter(Boolean).join('　'), M, y, { size: 44, weight: 800, color: ink });
   y += 76;
   if (comment) wrap(ctx, comment, W - M * 2, { size: 42, weight: 700 }).slice(0, 3).forEach((l) => { text(ctx, l, M, y, { size: 42, weight: 700, color: ink }); y += 60; });
-  text(ctx, by, M, h - 60, { size: 40, weight: 800, color: ink });
-  text(ctx, footer, W - M, h - 60, { size: 40, weight: 800, color: ink, align: 'right' });
+  text(ctx, by, M, h - 68, { size: 40, weight: 800, color: ink });
+  if (no) text(ctx, no, M, h - 26, { size: 24, weight: 700, color: ink });
+  text(ctx, footer, W - M, h - 68, { size: 40, weight: 800, color: ink, align: 'right' });
   return canvas;
 }
 

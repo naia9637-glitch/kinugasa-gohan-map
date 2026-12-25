@@ -48,6 +48,7 @@ export function detailTemplate({ shop, info, saved, showMap, mapsUrl, routeUrl, 
       ${showMap ? `<div class="detail__map" data-map-slot role="region" aria-label="${esc(D.mapLabel(shop.name))}"></div>` : ''}
       <a class="link" href="${esc(mapsUrl)}" target="_blank" rel="noopener">${esc(D.openInMaps)}${icon('external', 'icon--sm')}</a>
       ${checkedAt ? `<p class="sub">${esc(D.note(checkedAt))}</p>` : ''}
+      <button type="button" class="link detail__report" data-action="request-shop" data-id="${esc(shop.id)}">${esc(D.report)}</button>
     </div>
     <div class="actionbar pick__act">
       <a class="btn btn--primary" href="${esc(routeUrl)}" target="_blank" rel="noopener" aria-label="${esc(STR.pick.goLabel(shop.name))}">${esc(STR.pick.go)}${icon('external', 'icon--sm sp')}</a>

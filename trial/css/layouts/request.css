@@ -1,0 +1,7 @@
+/* request.css — 削除・異議申し立てのフォーム */
+.request__kinds { display: grid; gap: 6px; }
+.request__kinds .segment__opt { padding: 0 var(--sp-4); font-size: var(--fs-md); text-align: left; white-space: normal; }
+.request .fsec__chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.request__text { padding: var(--sp-4); border-radius: var(--r-field); background: var(--c-fill); font: inherit; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.request__send { display: grid; gap: var(--sp-2); }
+.request__public { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-2); }
