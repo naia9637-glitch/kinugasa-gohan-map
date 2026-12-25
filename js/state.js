@@ -96,7 +96,9 @@ export function initStorage() {
   state.prefs = { GA: 0, BT: 0, SW: 0, CR: 0, ...obj(read('prefs', {})) };
   state.meta = obj(read('meta', {}));
   state.postDraft = obj(read('postDraft', {}));
-  state.posts = arr(read('posts', [])).filter((p) => p && p.id && p.item);
+  // 写真は、自分で小さくした JPEG だけを信じる（保存された中身が書きかえられていても、ほかの物は開かない）
+  state.posts = arr(read('posts', [])).filter((p) => p && p.id && p.item)
+    .map((p) => ({ ...p, photo: /^data:image\/jpeg;base64,/.test(p.photo || '') ? p.photo : '' }));
 }
 
 /** 記録をすべて消す */

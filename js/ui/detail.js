@@ -10,7 +10,7 @@ const D = STR.detail;
 function credit(shop) {
   const c = !shop.myPhoto && shop.picks.find((x) => x.image)?.credit;
   if (!c) return '';
-  return `<p class="detail__credit">${esc(c.note || '')} <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(D.photoBy(c.by, c.license))}</a></p>`;
+  return `<p class="detail__credit">${esc(c.note || '')} ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(D.photoBy(c.by, c.license))}</a>` : esc(D.photoBy(c.by, c.license))}</p>`;
 }
 
 function facts(shop) {

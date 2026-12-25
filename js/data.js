@@ -69,6 +69,9 @@ export async function loadTypes() {
   }
 }
 
+/** リンクは https だけ通す（javascript: などを入れられないように） */
+const httpsUrl = (v) => (/^https:\/\//i.test(String(v || '')) ? String(v) : '');
+
 const num = (v) => (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
 const oneOf = (v, list) => (list.includes(String(v ?? '').trim()) ? String(v).trim() : '');
 
@@ -106,7 +109,7 @@ export function normalizeShop(s) {
     picks: (Array.isArray(s.picks) ? s.picks : [])
       .filter((p) => p && String(p.item || '').trim())
       .slice(0, 2)
-      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim(), credit: p.credit || null })),
+      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim(), credit: p.credit ? { ...p.credit, url: httpsUrl(p.credit.url) } : null })),
     distance: meters,
     walkMin: walkMinutes(meters),
   };
