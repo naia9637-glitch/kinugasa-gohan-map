@@ -292,7 +292,7 @@ let reqErrors = [];
 let reqDone = false;
 function renderRequest(state) {
   const bodyHtml = requestTemplate({
-    draft: reqDraft, errors: reqErrors, done: reqDone, canShare: !!navigator.share,
+    draft: reqDraft, errors: reqErrors, done: reqDone, canShare: !!navigator.share, known: state.posts.map((p) => p.key),
     posts: sortedPosts(state).slice(0, 6).map((p) => ({ id: p.id, label: p.item })),
   });
   return isWide() ? newsDeskTemplate({ items: state.news.map((n) => ({ ...n, isNew: false })), current: 'request', bodyHtml }) : bodyHtml;
@@ -1092,7 +1092,7 @@ const handlers = {
   },
   'request-shop': ({ id }) => { reqDraft = { kind: 'fix', target: shopById(S.getState(), id)?.name || '' }; location.hash = '#request'; },
   // だれでも見られるページに貼る用：連絡先も投稿番号も入れない
-  'request-github': async () => { showToast(await copyText(requestText(reqDraft, { isPublic: true })) ? STR.request.copied : STR.post.copyFailed); },
+  'request-github': async () => { showToast(await copyText(requestText(reqDraft, { isPublic: true, known: S.getState().posts.map((p) => p.key) })) ? STR.request.copied : STR.post.copyFailed); },
   'post-undo': () => { if (removedPost) S.addPost(removedPost); removedPost = null; hideToast(); },
 
   // キャンパスのピンの位置合わせ（?pinedit=1）

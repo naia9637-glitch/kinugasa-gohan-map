@@ -15,15 +15,15 @@ const head = `<header class="news__head"><button type="button" class="round" dat
 export const missingRequest = (d) => [!REQUEST_KINDS.includes(d.kind) && 'kind', !String(d.target || '').trim() && d.kind !== 'other' && 'target', !String(d.body || '').trim() && 'body'].filter(Boolean);
 
 /** 送る文。isPublic は、だれでも見られる所に書くとき用（連絡先も投稿番号も入れない） */
-export function requestText(d, { isPublic = false, now = new Date() } = {}) {
-  const safe = isPublic ? stripKeys : String;
+export function requestText(d, { isPublic = false, known = [], now = new Date() } = {}) {
+  const safe = isPublic ? (t) => stripKeys(t, known) : String;
   const line = (k, v) => (String(v || '').trim() ? `${k}：${String(v).trim()}` : '');
   return [R.heading, line(R.kind, R.kinds[d.kind]), line(R.target, safe(d.target || '')), `${R.body}：\n${safe(d.body || '').trim()}`, isPublic ? '' : line(R.contact, d.contact),
     `${R.madeAt}：${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`].filter(Boolean).join('\n');
 }
 
-/** props: { draft, errors, posts: [{ id, label }], done, canShare } */
-export function requestTemplate({ draft, errors = [], posts, done, canShare }) {
+/** props: { draft, errors, posts: [{ id, label }], done, canShare, known } */
+export function requestTemplate({ draft, errors = [], posts, done, canShare, known }) {
   if (done) {
     return `<article class="page doc request">${head}
       <p class="doc__lead">${esc(R.doneLead)}</p>
@@ -34,6 +34,7 @@ export function requestTemplate({ draft, errors = [], posts, done, canShare }) {
         <button type="button" class="btn" data-action="request-edit">${esc(R.edit)}</button>
       </div>
       <section><h2>${esc(R.publicTitle)}</h2><p>${esc(R.publicText)}</p>
+        <pre class="request__text request__text--public" tabindex="0" aria-label="${esc(R.publicPreview)}">${esc(requestText(draft, { isPublic: true, known }))}</pre>
         <div class="request__public"><button type="button" class="btn btn--sm" data-action="request-github">${esc(R.publicCopy)}</button><a class="link" href="${esc(CONTACT_URL)}/new" target="_blank" rel="noopener">${esc(R.publicLink)}${icon('external', 'icon--sm')}</a></div></section>
     </article>`;
   }

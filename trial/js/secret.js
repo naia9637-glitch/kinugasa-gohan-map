@@ -20,5 +20,14 @@ export async function checkCode(key) {
   return group([...hash.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase());
 }
 
-/** 文の中に投稿番号の形があれば消す（だれでも見られる所に貼る文のため） */
-export const stripKeys = (text) => String(text).replace(/（投稿番号\s*[^）]*）/g, '').replace(/(?:[0-9A-Za-z]{4}[-‐－ー ]?){3}[0-9A-Za-z]{4}(?![0-9A-Za-z])/g, '（番号は省略）');
+/** 文の中の投稿番号を消す（だれでも見られる所に貼る文のため）。
+ *  known：この端末の投稿番号。区切りに何が入っていても消す。
+ *  ほかの番号も、全角・改行・記号の区切りを問わず、数字を含む16文字以上の英数字の並びなら消す（消しすぎるほうが安全） */
+export function stripKeys(text, known = []) {
+  let t = String(text).normalize('NFKC');
+  known.filter((k) => /^[0-9A-Z]{16}$/.test(k)).forEach((k) => {
+    t = t.replace(new RegExp([...k].join('[^0-9A-Za-z]{0,8}'), 'gi'), HIDDEN);
+  });
+  return t.replace(/[0-9A-Za-z](?:[\s\p{P}\p{S}\p{Cf}ー]*[0-9A-Za-z]){15,}/gu, (m) => (/\d/.test(m) ? HIDDEN : m)).replace(/\(投稿番号\s*[^)]*\)/g, '');
+}
+const HIDDEN = '（番号は省略）';
