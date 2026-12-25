@@ -1,0 +1,11 @@
+/* month.css — 月のまとめ */
+.month { display: flex; flex-direction: column; min-height: 100%; padding: max(var(--sp-3), env(safe-area-inset-top)) var(--gutter) var(--sp-4); }
+.month h1 { margin-top: var(--sp-3); font-size: var(--fs-xl); }
+.month__count { font-size: var(--fs-xl); font-weight: 800; line-height: 1; }
+.monthcard__num { margin-right: 6px; font-size: 96px; letter-spacing: -0.05em; }
+.month__plates { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; gap: 6px; margin: var(--sp-3) 0; }
+.month__plates[data-n="1"] { grid-template-columns: minmax(0, 200px); justify-content: center; }
+.month__plates[data-n="2"], .month__plates[data-n="3"], .month__plates[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 130px)); justify-content: center; }
+.month__top b { display: block; font-size: var(--fs-xl); line-height: 1.4; }
+.month__act { display: grid; grid-template-columns: 2fr 1fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+.month .btn:not(.btn--primary) { background: var(--c-bg); }

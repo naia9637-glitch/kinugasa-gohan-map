@@ -1,0 +1,21 @@
+/* me.css — わたし */
+.me { padding-bottom: var(--sp-5); }
+.me__type { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 270px; padding: var(--gutter); overflow: hidden; text-align: left; }
+.me__type span, .me__type h1 { position: relative; z-index: 1; }
+.me__type span { font-weight: 800; }
+.me__type h1 { max-width: 9em; font-size: 34px; letter-spacing: -0.03em; line-height: 1.2; word-break: auto-phrase; }
+.me__type .dish { position: absolute; right: -50px; top: -50px; width: 216px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--sp-3) var(--gutter); }
+.stat { padding: var(--sp-2) 0; font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; text-align: left; }
+.stat b { display: block; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; }
+.stat small { margin-left: 2px; font-size: var(--fs-sm); }
+.balances { display: grid; gap: var(--sp-3); padding: 0 var(--gutter) var(--sp-3); }
+.balance { display: grid; grid-template-columns: 4.6em 1fr 4.6em; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 700; }
+.balance > :last-child { text-align: right; }
+.balance__track { position: relative; height: 12px; border-radius: 6px; background: var(--c-fill); }
+.balance__track i { position: absolute; top: 50%; left: var(--pos, 50%); width: 26px; height: 26px; margin: -13px; border: 5px solid var(--c-bg); border-radius: 50%; background: var(--c-ink); }
+.setrows { padding: 0 var(--gutter); }
+.setrow { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 58px; font-weight: 700; text-align: left; }
+.setrow span { flex: 1; }
+.setrow small { font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.me__docs { padding: var(--sp-5) var(--gutter) 0; font-size: var(--fs-md); }

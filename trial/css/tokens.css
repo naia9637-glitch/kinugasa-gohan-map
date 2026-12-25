@@ -1,0 +1,74 @@
+/* =========================================================
+   tokens.css — 見た目の値はすべてここだけに書く
+   白と黒の画面に、料理の絵とドーパミン配色。色は「料理の種類」の意味で、絵の下に大きく敷く。
+   店名や文章の下には敷かない（読みやすさのため）。
+   ========================================================= */
+:root {
+  /* ---- 色 ---- */
+  --c-bg: #ffffff;
+  --c-ink: #000000;
+  --c-ink-sub: #595959;       /* 補助の文字（白の上で7:1） */
+  --c-line: #d4d4d4;          /* 区切り線 */
+  --c-edge: #8a8a8a;          /* 押せる物の枠（白の上で3:1以上） */
+  --c-fill: #f2f2f2;          /* 押せる物・入力欄の面 */
+
+  /* 料理の色 */
+  --c-tomato: #ff4a2e;
+  --c-sun: #ffc83d;
+  --c-mint: #38d9a0;
+  --c-pink: #ff8fc4;
+  --c-sky: #7ab0ff;
+  --c-map-base: #e6e6e6;
+  --c-scrim: rgba(0, 0, 0, 0.45);
+  --c-user: #1a66d6;
+  --c-error: #c01800;         /* 足りない入力の知らせ（白の上で6:1） */
+
+  /* 自分で作るリストの目印 */
+  --c-list-red: var(--c-tomato);
+  --c-list-yellow: var(--c-sun);
+  --c-list-green: var(--c-mint);
+  --c-list-blue: var(--c-sky);
+
+  /* ---- 文字 ---- */
+  --font-sans: "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 21px;
+  --fs-xxl: 30px;
+  --fs-dish: clamp(30px, 9.7vw, 38px);
+  --lh-tight: 1.3;
+  --lh-normal: 1.65;
+
+  /* ---- 余白 ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 28px;
+  --sp-8: 40px;
+  --gutter: 16px;
+
+  /* ---- 角 ---- */
+  --r-press: 999px;   /* ボタン */
+  --r-field: 14px;    /* 入力欄・大きい選択肢 */
+  --r-sheet: 24px;    /* 下から出る物の上の角 */
+
+  /* ---- 大きさ。1mm ≒ 6.4px。押し間違いは画面の中央で7mm、隅で12mmまで広がる ---- */
+  --tap: 48px;        /* 中央・一覧の中（7.5mm） */
+  --tap-edge: 60px;   /* 画面の上下の端（9.4mm） */
+  --tabbar-h: 60px;
+  --icon-size: 24px;
+  --icon-size-sm: 18px;
+  --icon-stroke: 2;
+  --sheet-peek: 124px;
+  --sheet-half-ratio: 0.56;
+  --sheet-map-keep: 64px;
+
+  /* ---- 動き。物が動いて場所が変わるときだけ ---- */
+  --dur-sheet: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+}

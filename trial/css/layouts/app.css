@@ -1,0 +1,23 @@
+/* app.css — 画面全体の並べ方（スマホ）
+   data-view="map" … 地図を全面に出す ／ "page" … ページを出す
+   data-chrome="bare" … メニューを出さない（途中で抜けると入力が無駄になる画面だけ） */
+.app { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+.app__main { position: relative; min-height: 0; overflow: hidden; overflow: clip; grid-row: 1; } /* clip：入力欄を選んだときに、枠ごと動くのを防ぐ */
+.tabbar { grid-row: 2; z-index: 10; }
+.app[data-chrome="bare"] .tabbar { display: none; }
+.app__page { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+.app__map { position: absolute; inset: 0; }
+.app[data-view="map"] .app__page { display: none; }
+.app[data-view="page"] .app__map { visibility: hidden; pointer-events: none; }
+
+.page { display: grid; align-content: start; gap: var(--sp-4); min-height: 100%; padding: var(--sp-4) var(--gutter); padding-top: max(var(--sp-3), env(safe-area-inset-top)); }
+.page--visit { display: flex; flex-direction: column; }
+.page--visit > * { flex: none; }
+.page__title { font-size: var(--fs-xxl); text-wrap: balance; word-break: auto-phrase; }
+.topbar { display: flex; align-items: center; margin: 0 calc(var(--sp-2) * -1); }
+.topbar__pos { flex: 1; text-align: center; font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.topbar > :first-child:not(:only-child) { margin-right: auto; }
+.facts { display: grid; gap: var(--sp-2); }
+.facts div { display: grid; grid-template-columns: 5.5em 1fr; gap: var(--sp-3); }
+.facts dt { color: var(--c-ink-sub); }
+.sample-badge { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 80; padding: 0 8px; background: #ffd400; font-size: 11px; pointer-events: none; }

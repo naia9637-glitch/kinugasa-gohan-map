@@ -1,0 +1,19 @@
+/* shop.css — お店の一覧の1行と、徒歩・営業の文字 */
+.row { display: flex; align-items: stretch; }
+.row__link { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.row__link:active { background: var(--c-fill); }
+.row__text { display: grid; flex: 1; min-width: 0; line-height: 1.5; }
+.row__name { font-weight: 800; font-size: var(--fs-md); }
+.row__name, .row__item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__pick { display: flex; gap: 0.4em; min-width: 0; font-size: var(--fs-sm); }
+.row__item { min-width: 0; }
+.row--closed .thumb { opacity: 0.45; }
+.row__save { align-self: center; margin-right: calc(var(--sp-2) * -1); }
+.row--closed .row__name, .row--closed .row__pick { color: var(--c-ink-sub); }
+.meta { display: flex; flex-wrap: wrap; column-gap: 1em; font-size: var(--fs-sm); color: var(--c-ink-sub); }
+.price { white-space: nowrap; font-weight: 700; }
+.mark { width: 14px; height: 14px; flex: none; border-radius: 50%; }
+.mark--red { background: var(--c-list-red); }
+.mark--yellow { background: var(--c-list-yellow); }
+.mark--green { background: var(--c-list-green); }
+.mark--blue { background: var(--c-list-blue); }

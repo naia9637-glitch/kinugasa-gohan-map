@@ -1,0 +1,160 @@
+/* =========================================================
+   phone.css — スマホ（900px未満）のときだけ読み込む。PC には影響しない。
+   番号は「スマホ版UI修正メモ（2026-12-25）」の項目。
+   ========================================================= */
+.pc { display: none !important; }
+.nowrap { display: inline-block; white-space: nowrap; }
+
+/* ---- 13 配色 ---- */
+:root {
+  --c-tomato: #ef6045;
+  --c-sun: #f9cd61;
+  --c-mint: #76d6ac;
+  --c-pink: #f29bc6;
+  --c-ink: #171717;
+  --c-ink-sub: #626262;
+  --c-ink-note: #707070;
+  --c-fill: #f6f6f6;
+  --c-line: #eaeaea;
+  --c-cta: #111111;
+  --c-open: #168447;
+  --c-soon: #b85c00;
+  --c-closed: #c0392b;
+}
+.btn--primary, .ask__any { background: var(--c-cta); }
+
+/* ---- 12・14 共通：太さ・余白・アイコン ---- */
+.btn { min-height: 52px; font-weight: 700; }
+.btn--sm { min-height: 44px; }
+.textbtn, .originbtn { min-height: 44px; font-weight: 700; }
+.field__input, .segment__opt { box-shadow: inset 0 0 0 1px var(--c-line); }
+.tabbar { border-top: 1px solid var(--c-line); }
+.tabbar__tab { gap: 4px; }
+.tabbar__tab .icon { width: 24px; height: 24px; }
+.bell .icon { width: 24px; height: 24px; }
+.iconbtn .icon { width: 24px; height: 24px; }
+.originbtn__swap { opacity: 0.6; }
+
+/* 営業の状態・値段 */
+.status { display: inline-flex; font-size: 14px; white-space: nowrap; }
+.status b { font-weight: 700; }
+.status span { color: var(--c-ink-sub); }
+.status--open b { color: var(--c-open); }
+.status--soon b { color: var(--c-soon); }
+.status--closed b { color: var(--c-closed); }
+.status--unknown b { color: var(--c-ink-note); font-weight: 400; }
+.cost { color: var(--c-ink); font-size: 18px; font-weight: 800; white-space: nowrap; }
+.cost--none, .price--none { color: var(--c-ink-note); font-weight: 700; }
+.cost--none { font-size: 16px; }
+
+/* ---- 01〜04 料理の候補 ---- */
+.pick { position: relative; min-height: 100%; }
+.pick__dish { font-size: clamp(24px, 6.9vw, 28px); line-height: 1.25; }
+.pick__shop { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; margin-top: 2px; font-size: 16px; line-height: 1.5; }
+.pick__shop b { font-weight: 700; }
+.pick__more { display: inline-flex; align-items: center; gap: 1px; color: var(--c-ink-sub); font-size: 14px; }
+.pick__more .icon { width: 15px; height: 15px; }
+.pick__line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; color: var(--c-ink-sub); font-size: 14px; line-height: 1.6; }
+.pick__line > span { white-space: nowrap; }
+.pick__main > .pick__line:first-of-type, .pick__shop + .pick__line { margin-top: 6px; }
+.pick__say { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+.pick__info { padding: 14px 20px var(--sp-2); }
+.pick__info .pick__act { margin: 10px -4px 0 0; }
+.pick__art .dish { width: min(88%, 400px); }
+.picks__tools p { display: flex; align-items: center; gap: 8px; }
+.picks__tools p > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.pick__count { flex: none; }
+.pick__count { color: var(--c-ink-sub); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pick__nav { position: relative; z-index: 2; height: 0; }
+.pick__steps { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+.navbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--c-bg); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.navbtn:active { scale: 0.95; }
+.navbtn--icon { justify-content: center; width: 44px; padding: 0; }
+.navbtn--left { position: absolute; left: 12px; bottom: 12px; }
+
+/* ---- 05 ホーム ---- */
+.ask__head { min-height: 64px; }
+.ask__head h1 { font-size: 22px; }
+.toggle button { min-height: 44px; font-weight: 700; }
+.food__name { font-size: 28px; }
+.food .dish { width: 93%; right: -13%; transition: scale 150ms ease-out; }
+.food:active .dish { rotate: none; scale: 1.05; }
+.ask__any { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; font-size: 16px; }
+.ask__any .icon { width: 22px; height: 22px; }
+@media (max-width: 349px) {
+  .food__name { font-size: 26px; }
+  .ask__head h1 { font-size: 20px; }
+  .picks__tools { left: 8px; right: 8px; gap: 5px; }
+  .picks__tools .originbtn { padding: 0 9px; font-size: 13px; }
+  .picks__tools p { padding: 0 11px; font-size: 13px; }
+}
+@media (min-width: 430px) { .food .dish { width: 100%; right: -14%; } }
+
+/* ---- 06 マップの上 ---- */
+.mapbar { padding: 0 12px; }
+.mapbar__search { height: 48px; padding: 0 14px; }
+.mapbar__filter { display: flex; align-items: center; gap: 6px; width: auto; height: 48px; padding: 0 15px; border-radius: 99px; background: var(--c-cta); font-size: 14px; }
+.mapbar__filter .icon { width: 20px; height: 20px; }
+.mapbar__badge { position: static; color: inherit; }
+.mapbar__badge .badge { display: inline; min-width: 0; height: auto; padding: 0; background: none; font-size: 14px; }
+.mapbar__badge:empty { display: none; }
+.mapview__top { gap: 6px; }
+#map-chips .chiprow { gap: 6px; padding: 0 12px; scroll-padding: 0 12px; }
+#map-chips .chip { position: relative; min-height: 44px; padding: 0 13px; background: none; font-size: 13px; }
+#map-chips .chip::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: 99px; background: var(--c-bg); transition: background-color 150ms; }
+#map-chips .chip { isolation: isolate; }
+#map-chips .chip.is-on::before { background: var(--c-cta); }
+.mapview__status { inset-block-start: 116px; }
+
+/* ---- 07 ピンと、選んだお店のカード ---- */
+.mapview[data-card="1"] { --sheet-peek: 178px; }
+.mapview__controls { display: grid; gap: 8px; right: 12px; }
+.fab { width: 48px; height: 48px; }
+.fab > span:not(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.fab.is-on { color: var(--c-user); }
+.pin__count small { font-size: 10px; }
+.pin__count { grid-auto-flow: column; align-items: baseline; padding: 3px 7px; line-height: 1.35; }
+.campus-pin--small .campus-pin__tag { display: block; }
+.campus-pin--small .campus-pin__dot { display: none; }
+.pin--active .pin__bubble { animation: pin-pop 180ms ease-out; }
+@keyframes pin-pop { 60% { scale: 1.15; } }
+.spot__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.spot__foot .pick__line { align-items: center; }
+
+/* ---- 08・09 わたし ---- */
+.me__type { height: auto; min-height: 200px; }
+.me__type h1 { max-width: none; padding-top: 74px; font-size: 27px; line-height: 1.3; }
+.me__type span:first-child { order: 0; }
+.me__type h1 .nowrap { font-weight: 800; }
+.me__type .dish { right: -46px; top: -52px; width: 196px; }
+.stat b { font-size: 31px; }
+.stat { font-size: 13px; }
+
+/* ---- 10 保存 ---- */
+.tabs button { min-height: 48px; border-bottom-width: 2px; font-weight: 700; }
+.tabs button.is-on { border-bottom-width: 3px; }
+.empty .dish { width: 140px; }
+.sheet .empty .dish { width: 64px; }
+.empty h2 { font-size: 18px; }
+.empty p { color: var(--c-ink-sub); font-size: 15px; line-height: 1.7; text-wrap: balance; word-break: auto-phrase; }
+
+/* ---- 11 投稿 ---- */
+.page--post .page__title { font-size: 24px; }
+.post__add { min-height: 96px; background: var(--c-fill); box-shadow: inset 0 0 0 1px var(--c-line); font-weight: 700; }
+.post__item { grid-template-columns: minmax(0, 1fr) 138px; }
+.post__price .sr-only { position: absolute; left: 14px; top: 50%; z-index: 1; width: auto; height: auto; margin: 0; clip: auto; color: var(--c-ink-sub); font-size: 13px; transform: translateY(-50%); }
+.post__price .field__input { padding-left: 46px; padding-right: 34px; }
+.post__price .field__input::placeholder { color: transparent; }
+.post__price span:last-child { right: 13px; font-weight: 400; }
+
+/* ---- 15 詳細の写真 ---- */
+.detail__photo, .detail__illust { position: absolute; left: 12px; bottom: 12px; }
+.detail__illust { padding: 3px 10px; border-radius: 99px; background: var(--c-bg); color: var(--c-ink-sub); font-size: 11px; }
+.dialog__photo { width: 100%; border-radius: 16px; }
+
+/* ---- 16 動き（動きを減らす設定では、base.css が全部止める） ---- */
+::view-transition-group(dish) { animation-duration: 350ms; }
+.toast__check { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: draw 250ms ease-out backwards; }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+
+.spot .row__item { font-size: 14px; }

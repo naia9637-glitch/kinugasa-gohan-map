@@ -1,0 +1,5 @@
+/* fallback.css — 地図を出せないとき */
+.fallback { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4); background: var(--c-bg); }
+.fallback__title { font-weight: 700; }
+.fallback__text { font-size: var(--fs-sm); }
+.mapview__loading { padding: var(--sp-1) var(--sp-3); background: var(--c-bg); font-size: var(--fs-sm); }

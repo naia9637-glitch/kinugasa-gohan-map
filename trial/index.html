@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- 許可した所だけ、読み込みと送信をブラウザに許す（CSP）。ここに無い所へは、もし変な文字が入りこんでも送れない。
+       外のサービスを足すときは、ここと js/docs.js のプライバシーポリシーの両方に書く -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com; worker-src blob:; frame-src https://*.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="質問に答えると、立命館大学 衣笠キャンパスのまわりのお店が出ます。">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <title>【試用版】衣笠ごはんマップ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
+
+  <!-- 見た目の値 → 土台 → 部品 → 画面の並べ方 -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components/button.css">
+  <link rel="stylesheet" href="css/components/chip.css">
+  <link rel="stylesheet" href="css/components/shop.css">
+  <link rel="stylesheet" href="css/components/form.css">
+  <link rel="stylesheet" href="css/components/tabbar.css">
+  <link rel="stylesheet" href="css/components/sheet.css">
+  <link rel="stylesheet" href="css/components/pin.css">
+  <link rel="stylesheet" href="css/components/empty.css">
+  <link rel="stylesheet" href="css/components/fallback.css">
+  <link rel="stylesheet" href="css/components/dialog.css">
+  <link rel="stylesheet" href="css/components/toast.css">
+  <link rel="stylesheet" href="css/layouts/app.css">
+  <link rel="stylesheet" href="css/layouts/map.css">
+  <link rel="stylesheet" href="css/layouts/ask.css">
+  <link rel="stylesheet" href="css/layouts/detail.css">
+  <link rel="stylesheet" href="css/layouts/visit.css">
+  <link rel="stylesheet" href="css/layouts/saved.css">
+  <link rel="stylesheet" href="css/layouts/welcome.css">
+  <link rel="stylesheet" href="css/layouts/compare.css">
+  <link rel="stylesheet" href="css/layouts/me.css">
+  <link rel="stylesheet" href="css/layouts/month.css">
+  <link rel="stylesheet" href="css/layouts/post.css">
+  <link rel="stylesheet" href="css/layouts/news.css">
+
+  <!-- ★ スマホ／PC の切り替え幅はこの1か所だけ（JS もここを読む） -->
+  <!-- スマホだけの見た目（wide.css の逆。幅を変えるときは2つともそろえる） -->
+  <link rel="stylesheet" href="css/layouts/phone.css" media="not all and (min-width: 900px)">
+  <link rel="stylesheet" href="css/layouts/wide.css" media="(min-width: 900px)" id="bp-wide">
+
+  <link rel="stylesheet" href="css/trial.css">
+  <script src="js/trial.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="app" id="app" data-route="" data-view="page" data-chrome="bare">
+    <nav class="tabbar" id="tabbar"></nav>
+    <main class="app__main">
+      <section class="app__page" id="page" tabindex="-1"><p class="boot"></p></section>
+      <section class="app__map mapview" id="mapview">
+        <div class="mapview__stage" id="map-stage"></div>
+        <div class="mapview__top" id="map-top">
+          <div id="map-bar"></div>
+          <div id="map-chips"></div>
+        </div>
+        <div class="mapview__status" id="map-status"></div>
+        <div class="mapview__controls" id="map-controls"></div>
+        <div class="sheet" id="sheet" data-state="peek">
+          <div class="sheet__grip" data-sheet-grip>
+            <button type="button" class="sheet__handle" data-sheet-toggle aria-label="リストを広げる・縮める"></button>
+          </div>
+          <div class="sheet__body" id="sheet-body"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="dialog-layer" id="dialog-layer" hidden></div>
+  <div id="pinedit"></div>
+  <noscript>このサイトを見るには JavaScript を有効にしてください。</noscript>
+</body>
+</html>

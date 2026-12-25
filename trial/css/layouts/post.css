@@ -1,0 +1,41 @@
+/* post.css — 食べたものを投稿 */
+.post__form { display: grid; gap: var(--sp-6); }
+.post__form .post__rules { justify-self: center; margin-top: calc(var(--sp-5) * -1); font-size: var(--fs-sm); }
+.post h2 { font-size: var(--fs-lg); }
+.post__err { color: var(--c-error); font-size: var(--fs-sm); font-weight: 700; }
+.post__err:empty { display: none; }
+.post__suggest-item { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 64px; padding: var(--sp-1) 0; text-align: left; line-height: 1.45; }
+.post__suggest-item:active { background: var(--c-fill); }
+.post__suggest-item span:last-child { min-width: 0; }
+.post__suggest-item small { display: block; color: var(--c-ink-sub); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post__suggest-item > .icon { flex: none; width: 56px; }
+.post__place { display: grid; gap: var(--sp-2); justify-items: start; font-size: var(--fs-sm); }
+.post__place details { width: 100%; }
+.post__place summary, .post__raw summary { display: flex; align-items: center; min-height: var(--tap); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 4px; }
+.post__shop { display: flex; align-items: center; gap: var(--sp-3); }
+.post__shop b { flex: 1; min-width: 0; font-size: var(--fs-lg); line-height: 1.4; }
+.post__item { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: var(--sp-2); }
+.post__price { position: relative; }
+.post__price .field__input { padding-right: 40px; text-align: right; }
+.post__price span:last-child { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-weight: 700; }
+.post__add { position: relative; display: grid; place-items: center; align-content: center; gap: var(--sp-1); min-height: 132px; border-radius: var(--r-field); background: var(--c-sun); font-weight: 800; cursor: pointer; }
+.post__file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.post__add:focus-within { outline: 3px solid var(--c-user); outline-offset: 2px; }
+.post__photo { position: relative; }
+.post__photo img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--r-field); object-fit: cover; }
+.post__photo .round { position: absolute; right: var(--sp-2); top: var(--sp-2); }
+.post__initials { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xl); font-weight: 800; }
+.post__initial { width: 64px; min-height: 64px; padding: 0; font-size: 28px; font-weight: 800; text-align: center; text-transform: uppercase; }
+.post__grades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.post__grades .chip { justify-content: center; padding: 0; }
+.post__mine { margin-top: var(--sp-8); }
+.post__row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.post__row .textbtn { flex: none; min-width: var(--tap); }
+.post--done { display: grid; gap: var(--sp-3); }
+.post__card { display: grid; gap: var(--sp-3); line-height: 1.6; }
+.post__card .art { height: 260px; margin: calc(var(--sp-5) * -1) calc(var(--gutter) * -1) 0; }
+.post__card .art .dish { width: 300px; }
+.post__card h1 { font-size: var(--fs-xxl); }
+.post__card b { font-size: var(--fs-lg); }
+.post__next { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--sp-2); }
+.post__json { max-height: 220px; margin-bottom: var(--sp-2); overflow: auto; padding: var(--sp-3); background: var(--c-fill); font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }

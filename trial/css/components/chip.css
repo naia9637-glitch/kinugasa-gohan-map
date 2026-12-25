@@ -1,0 +1,8 @@
+/* chip.css — 選べる物。選ぶと黒 */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--sp-4); border-radius: var(--r-press); background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; line-height: var(--lh-tight); white-space: nowrap; transition: scale 120ms var(--ease-out); }
+.chip:active { scale: 0.94; }
+.chip--float { background: var(--c-bg); }
+.chip.is-on, .segment__opt.is-on { background: var(--c-ink); color: var(--c-bg); }
+.chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 0 var(--gutter); scrollbar-width: none; }
+.chiprow::-webkit-scrollbar { display: none; }
+.badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--c-tomato); font-size: var(--fs-xs); font-weight: 800; line-height: 1; }

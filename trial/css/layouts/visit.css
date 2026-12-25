@@ -1,0 +1,3 @@
+/* visit.css — 行った記録 */
+.visit { gap: var(--sp-5); padding-top: env(safe-area-inset-top); padding-bottom: 0; }
+.visit .actionbar { margin-top: auto; }

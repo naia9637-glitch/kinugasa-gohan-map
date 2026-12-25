@@ -1,0 +1,8 @@
+/* tabbar.css — メニュー。どの画面でも同じ場所・同じ順番 */
+.tabbar { background: var(--c-bg); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar__inner { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar-h); }
+.tabbar__tab { display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--c-ink-sub); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; }
+.tabbar__tab .icon { width: 26px; height: 26px; }
+.tabbar__tab:active .icon { scale: 0.85; }
+.tabbar__tab.is-current { color: var(--c-ink); }
+.tabbar__brand { display: none; } /* PC だけ（wide.css） */

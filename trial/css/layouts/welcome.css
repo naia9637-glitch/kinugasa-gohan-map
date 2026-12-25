@@ -1,0 +1,22 @@
+/* welcome.css — タイプ診断と結果。どちらも画面いっぱいの色 */
+.quiz { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom)); overflow: hidden; }
+.quiz__bar { display: flex; align-items: center; gap: var(--sp-3); }
+.quiz__pos { display: flex; flex: 1; gap: 5px; padding-right: var(--sp-2); }
+.quiz__pos i { flex: 1; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.18); }
+.quiz__pos .is-on { background: var(--c-ink); }
+.quiz__dish { position: absolute; top: 66px; right: -84px; width: 256px; z-index: 0; }
+.quiz__bar, .quiz h1, .quiz__opts { position: relative; z-index: 1; }
+.quiz h1 { margin-top: auto; padding: 220px var(--sp-1) var(--sp-4); font-size: 34px; letter-spacing: -0.02em; line-height: 1.3; word-break: auto-phrase; outline: none; }
+.quiz__opts { display: grid; gap: var(--sp-2); }
+.quiz__opts button { min-height: 64px; padding: 0 var(--sp-5); border-radius: 99px; background: var(--c-bg); font-size: var(--fs-md); font-weight: 800; line-height: 1.3; text-align: left; transition: scale 120ms; }
+.quiz__opts button:active { scale: 0.97; }
+.quiz__opts .is-on { background: var(--c-ink); color: var(--c-bg); }
+
+.typecard { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 var(--gutter) var(--sp-5); }
+.typecard > .round { position: absolute; left: var(--sp-3); top: max(var(--sp-3), env(safe-area-inset-top)); z-index: 1; }
+.typecard__dish { width: min(330px, 84%); margin: var(--sp-5) auto var(--sp-4); }
+.typecard__code { font-weight: 800; }
+.typecard h1 { font-size: 42px; letter-spacing: -0.03em; line-height: 1.2; text-wrap: balance; word-break: auto-phrase; }
+.typecard__catch { margin-top: var(--sp-2); font-size: var(--fs-lg); font-weight: 700; word-break: auto-phrase; }
+.typecard__more { display: grid; gap: var(--sp-5); margin-top: var(--sp-5); }
+.typecard .btn:not(.btn--primary) { background: var(--c-bg); }
