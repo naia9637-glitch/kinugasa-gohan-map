@@ -9,7 +9,7 @@ import { WITH, FOODS, askFilter } from './ask.js';
 import { dishOf, dishOfFood, toneOf } from './dishes.js';
 import { CAMPUS, HERE_MAX_M } from './campus.js';
 import {
-  loadConfig, loadShops, loadTypes, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
+  loadConfig, loadShops, loadTypes, loadNews, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
   jst, dayKey, weekKey, walkRadius, distanceMeters,
 } from './data.js';
 import { rankShops } from './recommend.js';
@@ -44,6 +44,7 @@ import {
   topbarTemplate, badgeTemplate, quickChipsTemplate, controlsTemplate, loadingTemplate, fallbackTemplate,
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
+import { newsTemplate } from './ui/news.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
@@ -82,6 +83,7 @@ const SCREENS = {
   me: { view: 'page', render: renderMe },
   month: { view: 'page', render: renderMonth },
   post: { view: 'page', render: renderPost },
+  news: { view: 'page', render: renderNews },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -100,6 +102,7 @@ let sheet = null;
 let lastTabName = 'today';   // 詳細を開いたときに、メニューバーで光らせておくタブ
 const TAB_ROUTES = new Set(TABS.flatMap((t) => [t.route, ...(t.also || [])]));
 const scrollMemory = {};
+let enterTimer = null;
 
 // ---------- ルーティング ----------
 function parseRoute(hash) {
@@ -146,6 +149,7 @@ function enterRoute(route) {
     S.setMeta({ todayOpened: { date: dayKey(), id: route.id } }, { silent: true });
   }
   if (route.name === 'visit') S.startVisit(route.id);
+  if (route.name === 'news') S.openNews();
   if (route.name === 'filter' && !st.filterDraft) S.openFilterDraft();
   if (route.name !== 'filter' && st.filterDraft) S.dropFilterDraft();
   if (route.name === 'compare' && (!st.compare || st.compare.index >= st.compare.pairs.length)) {
@@ -231,7 +235,12 @@ function askRanking(state) {
 }
 
 function renderToday(state) {
-  return askTemplate({ withs: WITH, foods: FOODS, answers: state.ask, visitShop: state.visitPrompt ? shopById(state, state.visitPrompt) : null });
+  return askTemplate({ withs: WITH, foods: FOODS, answers: state.ask, visitShop: state.visitPrompt ? shopById(state, state.visitPrompt) : null, unread: S.unreadNews().length });
+}
+
+function renderNews(state) {
+  if (!booted) return '<p class="boot"></p>';
+  return newsTemplate({ items: state.news.map((n) => ({ ...n, isNew: state.newsNew.includes(n.id) })) });
 }
 
 function renderPick(state) {
@@ -431,7 +440,7 @@ function render(state, changed) {
   if (MAP_ROUTES.has(route.name)) els.mapview.dataset.maproute = '1';
   else delete els.mapview.dataset.maproute;
 
-  const current = route.name === 'shop' || route.name === 'visit' ? lastTabName : route.name;
+  const current = ['shop', 'visit', 'news'].includes(route.name) ? lastTabName : route.name;
   setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
@@ -440,6 +449,10 @@ function render(state, changed) {
     const changedPage = setHtml(els.page, screen.render(state));
     if (changed === 'route' && changedPage) {
       els.page.scrollTop = scrollMemory[routeKey(route)] || 0;
+      // 画面に入ったときの1回だけの動き（ベルが鳴る など）
+      els.page.classList.add('is-enter');
+      clearTimeout(enterTimer);
+      enterTimer = setTimeout(() => els.page.classList.remove('is-enter'), 1000);
     }
   }
 
@@ -1199,10 +1212,12 @@ async function boot() {
   window.addEventListener('hashchange', onHashChange);
   enterRoute(parseRoute(location.hash));
 
-  const [cfg, types] = await Promise.all([loadConfig(), loadTypes()]);
+  const [cfg, types, news] = await Promise.all([loadConfig(), loadTypes(), loadNews()]);
   config = cfg;
   configLoaded = true;
   S.setTypes(types);
+  S.setNews(news);
+  if (S.getState().route.name === 'news') S.openNews();
   try {
     S.setShops(await loadShops({ sample: USE_SAMPLE }));
   } catch (err) {

@@ -39,6 +39,21 @@ export async function loadShops({ sample = false } = {}) {
     .map(normalizeShop);
 }
 
+/** お知らせ（data/news.json、新しい順）。無い・読めないときは空 */
+export async function loadNews(url = 'data/news.json') {
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    const raw = await res.json();
+    return (Array.isArray(raw) ? raw : []).filter((n) => n && n.id && n.title)
+      .map((n) => ({ id: String(n.id), date: String(n.date || ''), title: String(n.title), text: String(n.text || ''), href: /^(#|https:\/\/)/.test(n.href || '') ? n.href : '' }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  } catch (err) {
+    console.warn('news:', err?.message || err);
+    return [];
+  }
+}
+
 /** data/types.json（16タイプ）と data/meanings.json（4つの軸の意味）を読む。失敗したら空 */
 export async function loadTypes() {
   try {

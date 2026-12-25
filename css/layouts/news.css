@@ -1,0 +1,16 @@
+/* news.css — お知らせとベル */
+.bell { position: relative; display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
+.bell .icon { width: 28px; height: 28px; transform-origin: 50% 12%; }
+.bell:active { scale: 0.9; }
+.bell__badge { position: absolute; right: 2px; top: 3px; box-shadow: 0 0 0 2px var(--c-bg); }
+/* 読んでいないお知らせがあるときだけ、ホームに入ったときに1回鳴る */
+.is-enter .bell.is-unread .icon { animation: ring 700ms 250ms ease-in-out; }
+@keyframes ring { 15% { rotate: 16deg; } 35% { rotate: -13deg; } 55% { rotate: 8deg; } 75% { rotate: -4deg; } }
+
+.news__head { display: flex; align-items: center; gap: var(--sp-1); margin-left: calc(var(--sp-3) * -1); }
+.news__row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) 0; }
+.news__row:active { background: var(--c-fill); }
+.news__text { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.6; }
+.news__text b { font-size: var(--fs-lg); line-height: 1.45; }
+.news__text time { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.news__row.is-new time::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 8px; border-radius: 50%; background: var(--c-tomato); }

@@ -2,12 +2,13 @@
 import { esc, icon } from './dom.js';
 import { dishSvg } from './art.js';
 import { toneOf } from '../dishes.js';
+import { bellTemplate } from './news.js';
 import { STR } from '../strings.js';
 
 const A = STR.ask;
 
-/** props: { withs, foods: [{ value, label, count }], answers, visitShop } */
-export function askTemplate({ withs, foods, answers, visitShop }) {
+/** props: { withs, foods: [{ value, label, count }], answers, visitShop, unread } */
+export function askTemplate({ withs, foods, answers, visitShop, unread }) {
   return `<div class="ask">
     <header class="ask__head">
       <h1>${esc(A.title)}</h1>
@@ -15,6 +16,7 @@ export function askTemplate({ withs, foods, answers, visitShop }) {
         const on = answers.with === o.value;
         return `<button type="button" class="${on ? 'is-on' : ''}" aria-pressed="${on}" data-action="ask-with" data-value="${o.value}">${esc(o.label)}</button>`;
       }).join('')}</div>
+      ${bellTemplate(unread)}
     </header>
     ${visitShop ? `<div class="notice"><a href="#visit=${encodeURIComponent(visitShop.id)}">${esc(A.visitPrompt(visitShop.name))}</a>
       <button type="button" class="iconbtn" data-action="dismiss-visit" aria-label="${esc(STR.common.close)}">${icon('close')}</button></div>` : ''}

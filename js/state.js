@@ -22,6 +22,8 @@ const state = {
   here: null,         // 今いる所 { lat, lng }。端末にも残さない
   photo: '',          // 投稿の写真（送るまでの間だけ）
   loadError: false,
+  news: [],           // お知らせ
+  newsNew: [],        // お知らせの画面を開いたときに、まだ読んでいなかった id
   types: [],
   meanings: [],
   route: { name: 'today' },
@@ -116,6 +118,19 @@ export function setShops(shops) { state.base = shops; state.loadError = false; r
 export function setHere(here) { state.here = here; rebuild(); emit('shops'); }
 export function setLoadError() { state.loadError = true; emit('shops'); }
 export function setTypes({ types, meanings }) { state.types = types; state.meanings = meanings; emit('types'); }
+
+// ---------- お知らせ ----------
+/** まだ読んでいないお知らせの id。読んだ印は meta.newsRead に残す */
+export function unreadNews() {
+  const read = Array.isArray(state.meta.newsRead) ? state.meta.newsRead : [];
+  return state.news.filter((n) => !read.includes(n.id)).map((n) => n.id);
+}
+export function setNews(news) { state.news = news; emit('news'); }
+/** お知らせの画面を開いたとき：全部読んだことにする（新しかった物の印は、開いている間だけ残す） */
+export function openNews() {
+  state.newsNew = unreadNews();
+  if (state.newsNew.length) setMeta({ newsRead: state.news.map((n) => n.id) }, { silent: true });
+}
 
 // ---------- 画面 ----------
 export function setRoute(route) { state.route = route; emit('route'); }

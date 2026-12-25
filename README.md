@@ -52,6 +52,7 @@ python -m http.server 8000
 | `#me` | わたし |
 | `#month` | 月まとめカード |
 | `#post` | 食べたものを投稿する |
+| `#news` | お知らせ（ホームのベルから開く） |
 
 ### 手元で地図を確かめる（一時的に localhost を許可する）
 
@@ -153,6 +154,18 @@ python -m http.server 8000
 - 2つ以上の出どころで比べられたのは12軒です。残りは1つだけなので、行ったときに違っていたら直してください。
 - `comment` は調べて分かったことだけを書いています。**実際に食べた人の感想ではない**ので、`by` は空です。先輩の投稿が来たら入れ替えてください。
 
+### お知らせを出す（ホームのベル）
+
+`data/news.json` の一番上に足して push すると、ホームのベルに赤い数字が付きます。開くと消えます。
+
+```json
+{ "id": "2026-12-25-bell", "date": "2026-12-25", "title": "見出し", "text": "1〜2文で", "href": "#map" }
+```
+
+- `id` はほかと重ならない文字にする。同じ `id` のまま書き直しても、読んだ人のベルはもう鳴りません。
+- `href` は押したときに開く場所。無ければ書かない。
+- サイトを開いたときに見るベルです。スマホの通知（プッシュ通知）は、サーバーがいるので出ません。
+
 ### 地図のピンのまとまり方
 
 - 重なるほど近いお店は、軒数つきの1つのピンにまとまります。押すか拡大すると、2つ、3つとほどけます。
@@ -216,7 +229,7 @@ python -m http.server 8000
 | `kinugasa-gohan:visits` | 行った記録（店・日時・評価・食べたもの・ひとこと） |
 | `kinugasa-gohan:profile` | はじめの5問の結果（タイプ・予算の上限） |
 | `kinugasa-gohan:prefs` | 「どっち派？」で育った好みの点（GA／BT／SW／CR、それぞれ ±10 まで） |
-| `kinugasa-gohan:meta` | 帯を出したか、前の日のおすすめ など |
+| `kinugasa-gohan:meta` | 帯を出したか、前の日のおすすめ、読んだお知らせ など |
 | `kinugasa-gohan:post-draft` | 投稿の書きかけ（イニシャルと回生は、次のために残す） |
 | `kinugasa-gohan:posts` | 自分の投稿（小さくした写真も） |
 
@@ -484,6 +497,7 @@ config.example.json    config.json のひな形（値は空）。config.json は
 .github/workflows/deploy.yml  Secrets から config.json を作って GitHub Pages に公開する
 shops.json             本番の店データ
 data/price-check.json  値段の出どころと中央値（画面では使わない）
+data/news.json         お知らせ（ホームのベル）
 data/types.json        16タイプ（コード・名前・料理・キャッチ・説明）
 data/meanings.json     4つの軸の意味
 test/shops.sample.json 動作確認用の架空の店（?sample=1 のときだけ読む）

@@ -23,6 +23,7 @@
   <symbol id="bookmark" viewBox="0 0 24 24">
     <path d="M6.5 3.5h11v17L12 16.5l-5.5 4v-17Z"/>
   </symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 4.500 1.500 6.250 2.250 7H3.750C4.500 16.250 6 14.500 6 10z"/><path d="M9.750 20.250a2.500 2.500 0 0 0 4.500 0"/></symbol>
   <symbol id="person" viewBox="0 0 24 24">
     <circle cx="12" cy="7.250" r="3.500"/>
     <path d="M4.750 20.250v-.5a5 5 0 0 1 5-5h4.500a5 5 0 0 1 5 5v.5z"/>

@@ -346,6 +346,14 @@ export const STR = {
     fileName: (y, m) => `kinugasa-gohan-${y}-${String(m).padStart(2, '0')}.png`,
   },
 
+  // ---------- お知らせ ----------
+  news: {
+    title: 'お知らせ',
+    bell: (n) => (n ? `お知らせ（新しいもの${n}件）` : 'お知らせ'),
+    date: (d) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(d); return m ? `${Number(m[1])}月${Number(m[2])}日` : ''; },
+    empty: 'まだお知らせはない',
+  },
+
   // ---------- 投稿 ----------
   post: {
     title: 'なに食べた？',
