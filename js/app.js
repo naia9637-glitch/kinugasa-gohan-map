@@ -18,6 +18,7 @@ import { makePairs, applyChoice, COMPARE_ROUNDS } from './compare.js';
 import { balance, typeMayHaveChanged, meStats, lastRatings, monthSummary, visitsInMonth } from './stats.js';
 import { missingFields, makePost, entryJson, initialLetter, parseLatLng, postNo } from './post.js';
 import { shrinkPhoto } from './photo.js';
+import { checkCode } from './secret.js';
 import * as S from './state.js';
 import * as MapApi from './map.js';
 import { bindActions } from './actions.js';
@@ -978,9 +979,9 @@ const handlers = {
     try {
       const canvas = await drawPostCard({
         photo: p.photo, dish, tone: toneOf(dish), item: p.item, price: p.price !== null ? STR.yen(p.price) : '',
-        shop: p.name, comment: p.comment, by: p.by, footer: STR.siteName, no: `${STR.mypost.no} ${postNo(p)}`,
+        shop: p.name, comment: p.comment, by: p.by, footer: STR.siteName, no: `${STR.mypost.code} ${await checkCode(p.key)}`,
       });
-      const result = await shareCanvas(canvas, `kinugasa-gohan-${p.id}.jpg`, `${p.name} ${p.item}`, 'image/jpeg');
+      const result = await shareCanvas(canvas, `kinugasa-gohan-${p.ref}.jpg`, `${p.name} ${p.item}`, 'image/jpeg');
       if (result === 'saved') showToast(STR.post.imageSaved);
     } catch (err) {
       console.warn(err);
@@ -1026,8 +1027,8 @@ const handlers = {
     try { await navigator.share({ text: requestText(reqDraft) }); } catch (err) { if (err?.name !== 'AbortError') handlers['request-copy'](); }
   },
   'request-shop': ({ id }) => { reqDraft = { kind: 'fix', target: shopById(S.getState(), id)?.name || '' }; location.hash = '#request'; },
-  // だれでも見られるページに貼る用：連絡先は入れない
-  'request-github': async () => { showToast(await copyText(requestText(reqDraft, { withContact: false })) ? STR.request.copied : STR.post.copyFailed); },
+  // だれでも見られるページに貼る用：連絡先も投稿番号も入れない
+  'request-github': async () => { showToast(await copyText(requestText(reqDraft, { isPublic: true })) ? STR.request.copied : STR.post.copyFailed); },
   'post-undo': () => { if (removedPost) S.addPost(removedPost); removedPost = null; hideToast(); },
 
   // キャンパスのピンの位置合わせ（?pinedit=1）

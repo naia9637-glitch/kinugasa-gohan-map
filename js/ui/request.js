@@ -2,6 +2,7 @@
 //   サーバーが無いので、このサイトからは送信しない。書いた内容を文にまとめて、本人が選んだ方法で送ってもらう。
 import { esc, icon } from './dom.js';
 import { CONTACT_URL } from '../docs.js';
+import { stripKeys } from '../secret.js';
 import { STR } from '../strings.js';
 
 const R = STR.request;
@@ -13,10 +14,11 @@ const head = `<header class="news__head"><button type="button" class="round" dat
 /** 足りない項目 */
 export const missingRequest = (d) => [!REQUEST_KINDS.includes(d.kind) && 'kind', !String(d.target || '').trim() && d.kind !== 'other' && 'target', !String(d.body || '').trim() && 'body'].filter(Boolean);
 
-/** 送る文。withContact: false は、だれでも見られる所に書くとき用（連絡先を入れない） */
-export function requestText(d, { withContact = true, now = new Date() } = {}) {
+/** 送る文。isPublic は、だれでも見られる所に書くとき用（連絡先も投稿番号も入れない） */
+export function requestText(d, { isPublic = false, now = new Date() } = {}) {
+  const safe = isPublic ? stripKeys : String;
   const line = (k, v) => (String(v || '').trim() ? `${k}：${String(v).trim()}` : '');
-  return [R.heading, line(R.kind, R.kinds[d.kind]), line(R.target, d.target), `${R.body}：\n${String(d.body || '').trim()}`, withContact ? line(R.contact, d.contact) : '',
+  return [R.heading, line(R.kind, R.kinds[d.kind]), line(R.target, safe(d.target || '')), `${R.body}：\n${safe(d.body || '').trim()}`, isPublic ? '' : line(R.contact, d.contact),
     `${R.madeAt}：${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`].filter(Boolean).join('\n');
 }
 
