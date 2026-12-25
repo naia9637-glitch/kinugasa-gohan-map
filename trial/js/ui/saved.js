@@ -24,11 +24,20 @@ function visitRow({ visit, shop }) {
   return `<li class="row vrow">${shop ? `<a class="row__link" href="#shop=${encodeURIComponent(shop.id)}">${inner}</a>` : `<div class="row__link">${inner}</div>`}</li>`;
 }
 
-/** props: { tab, wantCount, wentCount, lists, currentList, items, visits, emptyHtml, warning } */
-export function savedTemplate({ tab, wantCount, wentCount, lists: all, currentList, items, visits, emptyHtml, warning }) {
+const SORTS = ['added', 'distance', 'price'];
+/** スマホ：並べ替え・営業中のみ・抽選・地図・友達と決める */
+function tools({ sort, openOnly, count }) {
+  return `<div class="savedtools sp">
+    <div class="lists">${SORTS.map((k) => `<button type="button" class="chip ${sort === k ? 'is-on' : ''}" aria-pressed="${sort === k}" data-action="saved-sort" data-value="${k}">${esc(S.order[k])}</button>`).join('')}<button type="button" class="chip ${openOnly ? 'is-on' : ''}" aria-pressed="${openOnly}" data-action="saved-open">${esc(S.openOnly)}</button></div>
+    <div class="savedtools__acts"><button type="button" class="btn btn--sm" data-action="saved-lottery" ${count > 1 ? '' : 'disabled'}>${icon('dice', 'icon--sm')}${esc(S.lottery)}</button><button type="button" class="btn btn--sm" data-action="saved-map">${icon('pin', 'icon--sm')}${esc(S.onMap)}</button><a class="btn btn--sm" href="#decide">${icon('friends', 'icon--sm')}${esc(STR.decide.entry)}</a></div>
+  </div>`;
+}
+
+/** props: { tab, wantCount, wentCount, lists, currentList, items, visits, emptyHtml, warning, sort, openOnly } */
+export function savedTemplate({ tab, wantCount, wentCount, lists: all, currentList, items, visits, emptyHtml, warning, sort, openOnly }) {
   const tabBtn = (id, label, n) => `<button type="button" role="tab" class="${tab === id ? 'is-on' : ''}" aria-selected="${tab === id}" data-action="saved-tab" data-tab="${id}">${esc(label)} ${n}</button>`;
   const body = tab === 'want'
-    ? `${wantCount || all.length ? lists({ lists: all, current: currentList }) : ''}${items.length ? shopRows(items) : emptyHtml}`
+    ? `${wantCount || all.length ? lists({ lists: all, current: currentList }) : ''}${wantCount ? tools({ sort, openOnly, count: items.length }) : ''}${items.length ? shopRows(items) : emptyHtml}`
     : (visits.length ? `<ul class="rows">${visits.map(visitRow).join('')}</ul>` : emptyHtml);
   return `<div class="page saved">
     <h1 class="sr-only">${esc(S.title)}</h1>

@@ -10,7 +10,7 @@ import { dishOf, dishOfFood, toneOf } from './dishes.js';
 import { CAMPUS, HERE_MAX_M } from './campus.js';
 import {
   loadConfig, loadShops, loadTypes, loadNews, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
-  jst, dayKey, weekKey, walkRadius, distanceMeters,
+  jst, dayKey, weekKey, walkRadius, distanceMeters, walkMinutes,
 } from './data.js';
 import { rankShops } from './recommend.js';
 import { QUESTIONS, profileFromAnswers } from './quiz.js';
@@ -38,7 +38,7 @@ import { monthTemplate } from './ui/month.js';
 import { postTemplate, postDoneTemplate, postSuggestTemplate, postPlaceTemplate } from './ui/post.js';
 import { placesUsable, suggestPlaces, placeDetail, SEARCH_MIN_CHARS, SEARCH_DELAY_MS } from './places.js';
 import { filterSheetTemplate } from './ui/filter.js';
-import { newListDialog, pickListDialog, pickShopDialog, pickShopRows, budgetDialog, resetDialog, photoDialog } from './ui/dialog.js';
+import { newListDialog, pickListDialog, pickShopDialog, pickShopRows, budgetDialog, resetDialog, photoDialog, stickerDialog } from './ui/dialog.js';
 import { pineditTemplate, pineditValue } from './ui/pinedit.js';
 import { createSheet } from './ui/sheet.js';
 import {
@@ -49,6 +49,12 @@ import { newsTemplate, newsDetailTemplate, newsDeskTemplate } from './ui/news.js
 import { docTemplate } from './ui/doc.js';
 import { requestTemplate, requestText, missingRequest } from './ui/request.js';
 import { myPostTemplate } from './ui/mypost.js';
+import { timeTemplate } from './ui/time.js';
+import { decideTemplate, sharedTemplate, voteTemplate } from './ui/decide.js';
+import { stickerBookTemplate } from './ui/stickerbook.js';
+import { stickerArt, loadStickerFonts } from './ui/stickerart.js';
+import { TIME_DEFAULT, TIME_LIMITS, timeCost, timeShops } from './timeplan.js';
+import { STICKERS, stickerState, conquest } from './stickers.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
@@ -93,6 +99,11 @@ const SCREENS = {
   terms: { view: 'page', render: renderDoc },
   request: { view: 'page', render: renderRequest },
   mypost: { view: 'page', render: renderMyPost },
+  time: { view: 'page', render: renderTime },
+  decide: { view: 'page', render: renderDecide },
+  share: { view: 'page', render: renderShared },
+  vote: { view: 'page', bare: true, render: renderVote },
+  stickers: { view: 'page', render: renderStickers },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -117,7 +128,7 @@ let enterTimer = null;
 function parseRoute(hash) {
   let h = (hash || '').replace(/^#/, '');
   try { h = decodeURIComponent(h); } catch { /* そのまま使う */ }
-  const m = /^(shop|visit|news|mypost)=(.+)$/.exec(h);
+  const m = /^(shop|visit|news|mypost|share)=(.+)$/.exec(h);
   if (m) return { name: m[1], id: m[2] };
   if (Object.prototype.hasOwnProperty.call(SCREENS, h)) return { name: h };
   return { name: 'today' };
@@ -158,6 +169,16 @@ function enterRoute(route) {
     S.setMeta({ todayOpened: { date: dayKey(), id: route.id } }, { silent: true });
   }
   if (route.name === 'visit') S.startVisit(route.id);
+  if (['me', 'stickers', 'vote'].includes(route.name)) loadStickerFonts();
+  if (route.name === 'stickers') {
+    const have = stickersNow(st).filter((s) => s.have).map((s) => s.id);
+    freshStickers = have.filter((id) => !(st.meta.stickersSeen || []).includes(id));
+    if (have.length) S.setMeta({ stickersSeen: have, stickersTold: have }, { silent: true });
+  }
+  // 結果の画面ではボタンを隠さないように、出るときに知らせる
+  if (from?.name === 'vote' && vote?.step === 'result') setTimeout(announceStickers, 700);
+  if (from?.name === 'vote' && !['vote', 'shop'].includes(route.name)) vote = null;
+  if (route.name === 'saved' && from?.name !== 'decide') decidePicked = null;
   if (route.name === 'news') S.openNews(route.id);
   if (route.name === 'filter' && !st.filterDraft) S.openFilterDraft();
   if (route.name !== 'filter' && st.filterDraft) S.dropFilterDraft();
@@ -186,7 +207,8 @@ const routeKey = (r) => (r.id ? `${r.name}=${r.id}` : r.name);
 
 // ---------- 計算済みのデータ ----------
 function visibleShops(state, values = state.filters) {
-  const filtered = filterShops(state.shops, FILTER_SECTIONS, values, new Date());
+  const base = values.savedOnly ? state.shops.filter((s) => state.saved.includes(s.id)) : state.shops;
+  const filtered = filterShops(base, FILTER_SECTIONS, values, new Date());
   return sortShops(searchShops(filtered, state.query), state.sort);
 }
 
@@ -319,12 +341,12 @@ function renderPick(state) {
       actions: [{ href: '#post', label: STR.pick.noneAction, primary: true }, { action: 'back', label: STR.pick.noneOther }],
     });
   return pickTemplate({
-    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(x.shop) })),
+    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(x.shop), plan: deckPlan ? STR.time.total(timeCost(x.shop, deckPlan).total, timeCost(x.shop, deckPlan).left) : '' })),
     fromHere: !!state.here,
-    label: STR.pick.label(FOODS.find((f) => f.value === food)?.label, WITH.find((o) => o.value === w)?.label),
+    label: deckLabel || STR.pick.label(FOODS.find((f) => f.value === food)?.label, WITH.find((o) => o.value === w)?.label),
     emptyHtml,
     first: !state.meta.swiped,
-    canShuffle: !food,
+    canShuffle: !!deckLabel || !food,
   });
 }
 
@@ -387,16 +409,104 @@ function renderVisit(state) {
   return visitTemplate({ shop, draft: state.visitDraft });
 }
 
+/** 1軒ずつの画面に出すお店を決める。label は右上の文字、plan は空き時間の内訳 */
+let deckLabel = '';
+let deckPlan = null;
+function openDeck(ids, { label = '', plan = null } = {}) {
+  S.setDeck(ids);
+  deckLabel = label;
+  deckPlan = plan;
+  delete scrollMemory.pick;
+}
+
+// ---------- 空き時間から探す ----------
+const timeSet = (state) => ({ ...TIME_DEFAULT, ...(state.meta.time || {}) });
+/** 間に合うお店を、おすすめの順に */
+function timeRanking(state) {
+  const now = new Date();
+  return rankShops(timeShops(state.shops, timeSet(state), now), {
+    now, profile: state.profile, prefs: state.prefs, lastRating: lastRatings(state.visits), yesterdayId: state.meta.yesterdayId,
+  });
+}
+function renderTime(state) {
+  const t = timeSet(state);
+  return timeTemplate({ t, count: timeShops(state.shops, t).length, walk: t.free - t.wait - t.eat - t.spare });
+}
+
+// ---------- 友達と決める ----------
+const DECIDE_MAX = 5;
+let decidePicked = null;  // えらんだ候補の id。null のときは、保存の新しい順に3つ
+let vote = null;          // { step, ids, people, turn, votes, winner, tie }
+const pickedIds = (state) => (decidePicked || [...state.saved].reverse().slice(0, 3)).filter((id) => shopById(state, id));
+const itemsOf = (state, ids) => rowItems(state, ids.map((id) => shopById(state, id)).filter(Boolean));
+const sharedIds = (state) => [...new Set(String(state.route.id || '').split(','))].filter((id) => shopById(state, id)).slice(0, DECIDE_MAX);
+function renderDecide(state) {
+  if (!state.saved.some((id) => shopById(state, id))) return `<div class="page">${emptyTemplate({ dish: 'don', title: STR.saved.wantEmptyTitle, text: STR.saved.wantEmptyText, actions: [{ href: '#today', label: STR.saved.findNearby, primary: true }] })}</div>`;
+  return decideTemplate({ items: itemsOf(state, [...state.saved].reverse()), picked: pickedIds(state), max: DECIDE_MAX });
+}
+function renderShared(state) {
+  const ids = sharedIds(state);
+  if (!ids.length) return booted ? `<div class="page">${emptyTemplate({ title: STR.decide.sharedNone, actions: [{ href: '#today', label: STR.saved.findNearby, primary: true }] })}</div>` : '<p class="boot"></p>';
+  return sharedTemplate({ items: itemsOf(state, ids), saved: ids.every((id) => state.saved.includes(id)) });
+}
+function renderVote(state) {
+  if (!vote) return `<div class="page">${emptyTemplate({ dish: 'don', title: STR.decide.title, actions: [{ href: '#decide', label: STR.decide.title, primary: true }] })}</div>`;
+  const win = vote.winner && shopById(state, vote.winner);
+  return voteTemplate({ vote, items: itemsOf(state, vote.ids), routeUrl: win ? MapApi.directionsUrl(win) : '' });
+}
+function startVote(ids) { vote = { step: 'people', ids, people: 3, turn: 0, votes: {}, winner: '', tie: false }; location.hash = '#vote'; }
+function finishVote() {
+  const top = Math.max(...vote.ids.map((id) => vote.votes[id] || 0));
+  const best = vote.ids.filter((id) => (vote.votes[id] || 0) === top);
+  vote = { ...vote, step: 'result', tie: best.length > 1, winner: best[Math.floor(Math.random() * best.length)] };
+  S.setMeta({ votes: (S.getState().meta.votes || 0) + 1 }, { silent: true });
+}
+
+// ---------- ステッカー ----------
+function stickersNow(state) {
+  const shops = state.shops.map((s) => ({ ...s, campusMin: walkMinutes(distanceMeters(CAMPUS, s)) }));
+  return stickerState({ visits: state.visits, shops, saved: state.saved, posts: state.posts, meta: state.meta });
+}
+/** 新しくもらえたステッカーがあれば知らせる */
+function announceStickers() {
+  const state = S.getState();
+  const seen = state.meta.stickersTold || [];
+  const got = stickersNow(state).filter((s) => s.have && !seen.includes(s.id));
+  if (!got.length || isWide()) return;
+  S.setMeta({ stickersTold: [...seen, ...got.map((s) => s.id)] }, { silent: true });
+  showToast(STR.stickers.toast(got[got.length - 1].name), { check: true, action: { action: 'open-stickers', label: STR.stickers.see } });
+}
+let freshStickers = [];
+function renderStickers(state) { return stickerBookTemplate({ list: stickersNow(state), fresh: freshStickers }); }
+function progressOf(state) {
+  const shopVisits = [...state.visits].sort((a, b) => b.at - a.at).map((visit) => ({ visit, shop: shopById(state, visit.shopId) })).filter((x) => x.shop);
+  const recent = shopVisits.filter((x, i) => shopVisits.findIndex((y) => y.shop.id === x.shop.id) === i).slice(0, 3);
+  const count = {};
+  shopVisits.forEach(({ shop }) => { if (shop.style) count[shop.style] = (count[shop.style] || 0) + 1; });
+  const top = Object.entries(count).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  return { list: stickersNow(state), rate: conquest(state.visits, state.shops), top: STR.month.styleValue[top] || top, recent };
+}
+
+/** 保存の一覧（スマホは、並べ替えと営業中のしぼりこみ） */
+function savedShops(state, ids) {
+  let shops = ids.map((id) => shopById(state, id)).filter(Boolean);
+  if (isWide()) return shops;
+  const sort = state.meta.savedSort || 'added';
+  shops = sort === 'added' ? shops.reverse() : sortShops(shops, sort);
+  return state.meta.savedOpen ? shops.filter((s) => openState(s, new Date()) === 'open') : shops;
+}
+
 function renderSaved(state) {
   const Sv = STR.saved;
   const tab = state.savedTab;
   const list = state.lists.find((l) => l.id === state.savedList);
   const ids = list ? list.shopIds : state.saved;
-  const shops = ids.map((id) => shopById(state, id)).filter(Boolean);
+  const shops = savedShops(state, ids);
   const visits = [...state.visits].sort((a, b) => b.at - a.at).map((visit) => ({ visit, shop: shopById(state, visit.shopId) }));
   let emptyHtml = '';
   if (tab === 'want' && !shops.length) {
-    emptyHtml = list
+    emptyHtml = ids.length && state.meta.savedOpen && !isWide() ? emptyTemplate({ title: Sv.openNone, text: Sv.openNoneText })
+      : list
       ? emptyTemplate({ title: Sv.listEmptyTitle, text: Sv.listEmptyText })
       : emptyTemplate({ dish: 'don', title: Sv.wantEmptyTitle, text: Sv.wantEmptyText, actions: [{ href: '#today', label: Sv.findNearby, primary: true }] });
   }
@@ -416,6 +526,8 @@ function renderSaved(state) {
     visits,
     emptyHtml,
     warning: state.storageOk ? '' : STR.common.storageError,
+    sort: state.meta.savedSort || 'added',
+    openOnly: !!state.meta.savedOpen,
   });
 }
 
@@ -439,6 +551,7 @@ function renderMe(state) {
     budgetText: STR.me.budgetValue[max ?? 'any'] || STR.yen(max),
     changed: typeMayHaveChanged(state.profile, state.prefs),
     posts: sortedPosts(state),
+    progress: progressOf(state),
     warning: state.storageOk ? '' : STR.common.storageError,
   });
 }
@@ -508,7 +621,7 @@ function render(state, changed) {
   if (MAP_ROUTES.has(route.name)) els.mapview.dataset.maproute = '1';
   else delete els.mapview.dataset.maproute;
 
-  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms', 'request', 'mypost'].includes(route.name) ? lastTabName : route.name;
+  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms', 'request', 'mypost', 'time', 'decide', 'share', 'vote', 'stickers'].includes(route.name) ? lastTabName : route.name;
   setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
@@ -552,7 +665,7 @@ function renderMapPane(state, screen, wide) {
   // 検索の段は1回だけ描く（入力中の文字を消さないため）。件数の丸とチップだけ描き直す
   if (!els.mapBar.__done) { els.mapBar.innerHTML = topbarTemplate(); els.mapBar.__done = true; }
   setHtml($('filter-badge'), badgeTemplate(countActive(state.filters)));
-  setHtml(els.mapChips, quickChipsTemplate({ chips: wide ? QUICK_CHIPS : QUICK_CHIPS_PHONE, isOn: (c) => quickChipOn(c, state.filters) }));
+  setHtml(els.mapChips, quickChipsTemplate({ chips: wide ? QUICK_CHIPS : QUICK_CHIPS_PHONE.filter((c) => !c.onlyWhenOn || quickChipOn(c, state.filters)), isOn: (c) => quickChipOn(c, state.filters) }));
   setHtml(els.mapControls, state.mapStatus === 'unavailable' ? '' : controlsTemplate({ rings: state.meta.rings !== false }));
 
   // 地図が使えないときは、地図の面に代わりの表示
@@ -712,6 +825,7 @@ function renderDialog(state) {
   if (d.type === 'pickShop') html = pickShopDialog({ query: dialogDraft.q || '', shops: pickShopResults(state, dialogDraft.q) });
   if (d.type === 'budget') html = budgetDialog({ value: state.profile?.budgetMax ?? null });
   if (d.type === 'reset') html = resetDialog();
+  if (d.type === 'sticker') { const s = STICKERS.find((x) => x.id === d.id); if (s) html = stickerDialog({ ...s, artHtml: stickerArt(s.id) }); }
   if (d.type === 'photo') {
     const shop = shopById(state, d.shopId);
     const p = shop?.myPhoto ? { image: shop.myPhoto, item: shop.mine[0].item } : shop?.picks.find((x) => x.image);
@@ -823,8 +937,7 @@ const handlers = {
     // きょう最初に出したお店を覚えて、あしたは少し下げる（毎日同じにならないように）
     const today = dayKey();
     if (ids.length && st.meta.daily?.date !== today) S.setMeta({ daily: { date: today, id: ids[0] }, yesterdayId: st.meta.daily?.id || '' }, { silent: true });
-    S.setDeck(ids);
-    delete scrollMemory.pick;
+    openDeck(ids);
     zoomFrom = value ? el : null;
     location.hash = '#pick';
   },
@@ -924,6 +1037,7 @@ const handlers = {
     S.addVisit({ shopId: d.shopId, shopName: shop?.name || '', rating: d.rating, items: extra && !d.items.includes(extra) ? [...d.items, extra] : d.items, note: d.note.trim() });
     if (st.visitPrompt === d.shopId) S.setVisitPrompt(null);
     showToast(S.getState().storageOk ? STR.visit.done : STR.common.storageError, { check: S.getState().storageOk });
+    setTimeout(announceStickers, 1400);
     goBack();
   },
 
@@ -1032,6 +1146,7 @@ const handlers = {
     postDone = post.id;
     if (!S.addPost(post)) { postDone = ''; S.updatePostDraft({}); showToast(STR.post.full); return; }
     resetSuggest();
+    setTimeout(announceStickers, 1200);
     S.clearPostDraft();
     els.page.scrollTop = 0;
   },
@@ -1063,6 +1178,64 @@ const handlers = {
   'mypost-delete': ({ id }) => { handlers['post-delete']({ id }); goBack('#me'); },
 
   // 削除・異議申し立て
+  'time-step': ({ key, dir }) => {
+    const t = timeSet(S.getState());
+    const [min, max, step] = TIME_LIMITS[key];
+    S.setMeta({ time: { ...t, [key]: Math.min(max, Math.max(min, t[key] + Number(dir) * step)) } });
+  },
+  'time-free': ({ value }) => S.setMeta({ time: { ...timeSet(S.getState()), free: Number(value) } }),
+  'time-budget': ({ value }) => S.setMeta({ time: { ...timeSet(S.getState()), budget: Number(value) } }),
+  'time-go': () => {
+    const st = S.getState();
+    const t = timeSet(st);
+    openDeck(timeRanking(st).map((s) => s.id), { label: STR.time.label(t.free, t.budget), plan: t });
+    location.hash = '#pick';
+  },
+  'saved-sort': ({ value }) => S.setMeta({ savedSort: value }),
+  'saved-open': () => S.setMeta({ savedOpen: !S.getState().meta.savedOpen }),
+  'saved-lottery': () => {
+    const st = S.getState();
+    const list = st.lists.find((l) => l.id === st.savedList);
+    const ids = savedShops(st, list ? list.shopIds : st.saved).map((s) => s.id);
+    for (let i = ids.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    openDeck(ids, { label: STR.saved.lottery });
+    location.hash = '#pick';
+    setTimeout(shuffleDish, 60);
+  },
+  'saved-map': () => { S.setFilters({ savedOnly: true }); location.hash = '#map'; },
+  'see-sticker': ({ id }) => openDialog({ type: 'sticker', id }),
+  'open-stickers': () => { hideToast(); location.hash = '#stickers'; },
+  // 友達と決める
+  'decide-toggle': ({ id }) => {
+    const now = pickedIds(S.getState());
+    if (now.includes(id)) decidePicked = now.filter((x) => x !== id);
+    else if (now.length >= DECIDE_MAX) { showToast(STR.decide.max(DECIDE_MAX)); return; } else decidePicked = [...now, id];
+    render(S.getState());
+  },
+  'decide-share': async () => {
+    const st = S.getState();
+    const ids = pickedIds(st);
+    const url = `${location.href.split('#')[0]}#share=${ids.map(encodeURIComponent).join(',')}`;
+    const text = STR.decide.shareText(ids.map((id) => shopById(st, id).name));
+    if (navigator.share) {
+      try { await navigator.share({ text, url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+    }
+    showToast(await copyText(`${text}\n${url}`) ? STR.decide.copied : STR.post.copyFailed);
+  },
+  'shared-save': () => { const st = S.getState(); sharedIds(st).filter((id) => !st.saved.includes(id)).forEach((id) => S.toggleSaved(id)); showToast(STR.detail.savedToast, { check: true }); },
+  'vote-start': () => startVote(pickedIds(S.getState())),
+  'vote-shared': () => startVote(sharedIds(S.getState())),
+  'vote-people': ({ dir }) => { vote.people = Math.min(8, Math.max(2, vote.people + Number(dir))); render(S.getState()); },
+  'vote-begin': () => { vote.step = 'cast'; render(S.getState()); els.page.scrollTop = 0; },
+  'vote-cast': ({ id }) => {
+    vote.votes[id] = (vote.votes[id] || 0) + 1;
+    vote.turn += 1;
+    if (vote.turn >= vote.people) finishVote(); else vote.step = 'hand';
+    render(S.getState());
+    els.page.scrollTop = 0;
+  },
+  'vote-ready': () => { vote.step = 'cast'; render(S.getState()); els.page.scrollTop = 0; },
+  'vote-again': () => { vote = { ...vote, step: 'people', turn: 0, votes: {}, winner: '', tie: false }; render(S.getState()); els.page.scrollTop = 0; },
   'request-for': ({ id }) => {
     const p = S.getState().posts.find((x) => x.id === id);
     if (p) reqDraft = { kind: 'remove', postId: id, target: STR.request.postLabel(p.item, postNo(p)) };

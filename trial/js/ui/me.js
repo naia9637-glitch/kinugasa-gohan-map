@@ -4,6 +4,7 @@ import { dishSvg } from './art.js';
 import { dishOfFood, toneOf } from '../dishes.js';
 import { docLinks } from './news.js';
 import { myPosts } from './mypost.js';
+import { progressBlock } from './stickerbook.js';
 import { STR } from '../strings.js';
 
 const M = STR.me;
@@ -19,7 +20,7 @@ function row({ href, action, label, value = '' }) {
 }
 
 /** props: { type|null, stats, balance, budgetText, changed, month, warning, posts } */
-export function meTemplate({ type, stats, balance, budgetText, changed, month, warning, posts = [] }) {
+export function meTemplate({ type, stats, balance, budgetText, changed, month, warning, posts = [], progress = null }) {
   const R = M.rows;
   const dish = type ? (dishOfFood(type.dish) || 'plate') : 'don';
   const rows = [
@@ -37,6 +38,7 @@ export function meTemplate({ type, stats, balance, budgetText, changed, month, w
     ${warning ? `<p class="warn">${esc(warning)}</p>` : ''}
     <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
     ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
+    ${progress ? `<div class="sp">${progressBlock(progress)}</div>` : ''}
     <ul class="setrows">${rows.map(row).join('')}<li class="pc">${reset.slice(4, -5)}</li></ul>
     ${myPosts(posts)}
     <h2 class="me__docs">${esc(STR.news.docs)}</h2>

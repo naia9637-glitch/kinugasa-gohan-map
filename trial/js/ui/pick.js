@@ -28,7 +28,7 @@ function card({ shop, info, saved, routeUrl, fromHere, ...at }) {
         <h2 class="pick__dish">${esc(p?.item || shop.name)}</h2>
         <p class="pick__shop">${p ? `<b>${esc(shop.name)}</b>` : ''}<span class="pick__more sp">${esc(P.detail)}${icon('chevron-right', 'icon--sm')}</span></p>
         <p class="pick__line sp">${priceHtml(shop)}<span>${esc(STR.common.walkFrom(shop.walkMin, fromHere))}</span></p>
-        <p class="pick__line sp">${statusHtml(info)}</p>
+        <p class="pick__line sp">${statusHtml(info)}</p>${at.plan ? `<p class="pick__plan sp">${icon('clock', 'icon--sm')}${esc(at.plan)}</p>` : ''}
         <p class="pick__facts pc">${p?.price != null ? `<b>${esc(STR.yen(p.price))}</b>` : ''}<span>${esc(STR.common.walkFrom(shop.walkMin, fromHere))}</span>${openText(info) ? `<span>${esc(openText(info))}</span>` : ''}</p>
         ${say ? `<p class="pick__say">${esc(say)}${isBlank(shop.by) ? '' : `<span>${esc(shop.by)}</span>`}</p>` : ''}
       </a>

@@ -84,6 +84,7 @@ export const QUICK_CHIPS = [
 
 /** スマホの地図の上のチップ。4つまで（ほかは「条件」から） */
 export const QUICK_CHIPS_PHONE = [
+  { id: 'p-saved', label: F.quickSaved, set: { savedOnly: true }, onlyWhenOn: true },
   { id: 'p-openNow', label: F.quickOpenShort, set: { openNow: true } },
   { id: 'p-u800', label: F.quick800, set: { budget: 'u800' } },
   { id: 'p-w10', label: F.quickWalk, set: { walk: 'w10' } },

@@ -11,6 +11,7 @@
 .food .dish { position: absolute; right: -16%; bottom: -14%; width: 100%; transition: rotate 500ms var(--ease-out), scale 300ms var(--ease-pop); }
 .food:active .dish { rotate: 14deg; scale: 1.05; }
 .food.is-zoom { view-transition-name: dish; }
+.ask__foot { display: grid; flex: none; }
 .ask__any { flex: none; min-height: 60px; background: var(--c-ink); color: var(--c-bg); font-size: var(--fs-lg); font-weight: 800; }
 .notice { display: flex; align-items: center; background: var(--c-sky); font-weight: 800; }
 .notice a { flex: 1; padding: var(--sp-3) var(--gutter); }

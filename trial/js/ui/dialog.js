@@ -74,3 +74,8 @@ export function resetDialog() {
 export function photoDialog({ image, item, creditHtml }) {
   return frame(STR.detail.photoTitle, `<img class="dialog__photo" src="${esc(image)}" alt="${esc(item)}"><p class="dialog__text"><b>${esc(item)}</b></p>${creditHtml}`, '');
 }
+
+/** ステッカーを大きく見る */
+export function stickerDialog({ name, how, artHtml }) {
+  return frame(name, `<div class="dialog__sticker">${artHtml}</div><p class="dialog__text">${esc(how)}</p>`, '');
+}

@@ -158,3 +158,8 @@
 @keyframes draw { from { stroke-dashoffset: 24; } }
 
 .spot .row__item { font-size: 14px; }
+
+/* ---- 17 ホームの下：なんでもいい・空き時間 ---- */
+.ask__foot { display: grid; grid-template-columns: 1fr 1fr; flex: none; background: var(--c-cta); }
+.ask__time { box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
+@media (max-width: 349px) { .ask__any { gap: 5px; font-size: 14px; } }

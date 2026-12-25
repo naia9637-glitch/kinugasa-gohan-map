@@ -31,7 +31,9 @@ export function stripKeys(text, known = []) {
   known.filter((k) => /^[0-9A-Z]{16}$/.test(k)).forEach((k) => {
     t = t.replace(new RegExp([...k].join('[^0-9A-Za-z]{0,8}'), 'gi'), HIDDEN);
   });
-  t = t.replace(/(?<![0-9A-Za-z])(?:[0-9A-Za-z]{4}[\s\p{P}\p{S}\p{Cf}ー]*){3}[0-9A-Za-z]{4}(?![0-9A-Za-z])/gu, HIDDEN);
-  return t.replace(/[0-9A-Za-z](?:[\s\p{P}\p{S}\p{Cf}ー]*[0-9A-Za-z]){15,}/gu, (m) => (/\d/.test(m) ? HIDDEN : m)).replace(/\(投稿番号\s*[^)]*\)/g, '');
+  // 先に長い並びをまとめて消す（番号の前後に別の単語がくっついていても、番号の一部を残さないため）
+  t = t.replace(/[0-9A-Za-z](?:[\s\p{P}\p{S}\p{Cf}ー]*[0-9A-Za-z]){15,}/gu, (m) => (/\d/.test(m) ? HIDDEN : m));
+  t = t.replace(/(?<![0-9A-Za-z])(?:[0-9A-Za-z]{4}[\s\p{P}\p{S}\p{Cf}ー]*){3,}[0-9A-Za-z]{4}(?![0-9A-Za-z])/gu, HIDDEN);
+  return t.replace(/\(投稿番号\s*[^)]*\)/g, '');
 }
 const HIDDEN = '（番号は省略）';
