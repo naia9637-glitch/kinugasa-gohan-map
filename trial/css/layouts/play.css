@@ -1,7 +1,7 @@
 /* play.css — 空き時間・友達と決める・制覇率とステッカー帳 */
 /* ステッカー。書体は js/ui/stickerart.js の loadStickerFonts が、出る画面でだけ読み込む */
 .stk { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1px 1.500px rgb(0 0 0 / 0.28)); }
-.stk--off { filter: brightness(0); opacity: 0.1; }
+.stk--off { filter: saturate(0.8); opacity: 0.5; }
 .f-dela { font-family: "Dela Gothic One", var(--font-sans); font-weight: 400; }
 .f-boku { font-family: "Yuji Boku", serif; font-weight: 400; }
 .f-dot { font-family: "DotGothic16", monospace; font-weight: 400; }
@@ -79,7 +79,7 @@
 .progress__seals .stk { width: 27%; margin: 0 -1.500%; }
 .progress__seals .stk:nth-child(odd) { rotate: -8deg; }
 .progress__seals .stk:nth-child(even) { rotate: 6deg; translate: 0 6px; }
-.progress__seals .stk--off { filter: brightness(0) invert(1); opacity: 0.16; }
+.progress__seals .stk--off { filter: saturate(0.8); opacity: 0.55; }
 .progress__link { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .progress__top { display: flex; justify-content: space-between; padding: 0 var(--gutter); font-size: var(--fs-sm); }
 .progress__book { overflow: hidden; }

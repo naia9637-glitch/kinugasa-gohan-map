@@ -108,7 +108,7 @@ export const ART = {
   },
 };
 
-/** ステッカーの絵 off: まだ持っていない（形だけの影） */
+/** ステッカーの絵 off: まだ持っていない（薄い色で見せる） */
 export function stickerArt(id, { off = false, cls = '' } = {}) {
   return `<svg class="stk ${off ? 'stk--off' : ''} ${cls}" viewBox="0 0 200 200" aria-hidden="true">${(ART[id] || ART.first)()}</svg>`;
 }
