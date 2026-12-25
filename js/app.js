@@ -44,7 +44,7 @@ import {
   topbarTemplate, badgeTemplate, quickChipsTemplate, controlsTemplate, loadingTemplate, fallbackTemplate,
   peekTemplate, listSheetTemplate,
 } from './ui/mapview.js';
-import { newsTemplate, newsDetailTemplate } from './ui/news.js';
+import { newsTemplate, newsDetailTemplate, newsDeskTemplate } from './ui/news.js';
 import { docTemplate } from './ui/doc.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
@@ -85,9 +85,9 @@ const SCREENS = {
   month: { view: 'page', render: renderMonth },
   post: { view: 'page', render: renderPost },
   news: { view: 'page', render: renderNews },
-  rules: { view: 'page', render: () => docTemplate('rules') },
-  privacy: { view: 'page', render: () => docTemplate('privacy') },
-  terms: { view: 'page', render: () => docTemplate('terms') },
+  rules: { view: 'page', render: renderDoc },
+  privacy: { view: 'page', render: renderDoc },
+  terms: { view: 'page', render: renderDoc },
 };
 const MAP_ROUTES = new Set(['map', 'list', 'filter']);
 
@@ -244,12 +244,21 @@ function renderToday(state) {
 
 function renderNews(state) {
   if (!booted) return '<p class="boot"></p>';
-  if (state.route.id) {
-    const i = state.news.findIndex((n) => n.id === state.route.id);
-    if (i < 0) return `<div class="page">${emptyTemplate({ title: STR.news.notFound, actions: [{ href: '#news', label: STR.news.title, primary: true }] })}</div>`;
-    return newsDetailTemplate({ item: state.news[i], next: state.news[i + 1] || null });
-  }
-  return newsTemplate({ items: state.news.map((n) => ({ ...n, isNew: state.newsNew.includes(n.id) })) });
+  const items = state.news.map((n) => ({ ...n, isNew: state.newsNew.includes(n.id) }));
+  // PC では、一覧を左に出したまま、右に記事を開く（はじめは一番新しい記事）
+  const id = state.route.id || (isWide() ? items[0]?.id : '');
+  if (!id) return newsTemplate({ items });
+  const i = items.findIndex((n) => n.id === id);
+  const bodyHtml = i < 0
+    ? `<div class="page">${emptyTemplate({ title: STR.news.notFound, actions: [{ href: '#news', label: STR.news.title, primary: true }] })}</div>`
+    : newsDetailTemplate({ item: items[i], next: items[i + 1] || null });
+  return isWide() ? newsDeskTemplate({ items, current: id, bodyHtml }) : bodyHtml;
+}
+
+/** 投稿ガイドライン・プライバシーポリシー・利用規約 */
+function renderDoc(state) {
+  const name = state.route.name;
+  return isWide() ? newsDeskTemplate({ items: state.news.map((n) => ({ ...n, isNew: false })), current: name, bodyHtml: docTemplate(name) }) : docTemplate(name);
 }
 
 function renderPick(state) {
