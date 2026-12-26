@@ -11,17 +11,18 @@ const both = (phone, wide) => `<span class="sp">${esc(phone)}</span><span class=
 const head = (title) => `<header class="news__head"><button type="button" class="round" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button><h1 class="page__title">${esc(title)}</h1></header>`;
 const info = ({ shop, info: i }) => `${shopThumb(shop)}<span class="row__text"><span class="row__name">${esc(shop.name)}</span><span class="row__item">${esc(shop.picks[0]?.item || shop.genre || '')}</span><span class="meta">${priceHtml(shop)}<span>${esc(STR.common.walk(shop.walkMin))}</span></span>${statusHtml(i)}</span>`;
 
-/** 候補を選ぶ props: { items, picked: [id], max, canShare } */
-export function decideTemplate({ items, picked, max }) {
+/** 候補を選ぶ props: { items, picked: [id], max, auto（まだ自分で選び直していない） } */
+export function decideTemplate({ items, picked, max, auto }) {
   const n = picked.length;
   return `<div class="page decide">${head(D.title)}
-    <p>${esc(D.lead(max))}</p>
+    <p>${esc((auto && D.leadAuto(n, max)) || D.lead(max))}</p>
     <ul class="decide__list">${items.map((x) => {
       const on = picked.includes(x.shop.id);
       return `<li><button type="button" role="checkbox" aria-checked="${on}" class="decide__row ${on ? 'is-on' : ''}" data-action="decide-toggle" data-id="${esc(x.shop.id)}">${info(x)}<span class="checkbox ${on ? 'is-on' : ''}" aria-hidden="true">${on ? icon('check', 'icon--sm') : ''}</span></button></li>`;
     }).join('')}</ul>
-    <div class="decide__foot"><button type="button" class="btn btn--primary" data-action="vote-start" ${n < 2 ? 'disabled' : ''}>${esc(D.vote(n))}</button>
-      <button type="button" class="btn" data-action="decide-share" ${n ? '' : 'disabled'}>${icon('share')}${esc(D.share(n))}</button>
+    <div class="decide__foot">${n < 2 ? '' : `<button type="button" class="btn btn--primary" data-action="vote-start">${both(D.vote(n), D.voteWide(n))}</button>`}
+      <button type="button" class="btn ${n < 2 ? 'btn--primary' : ''}" data-action="decide-share" ${n ? '' : 'disabled'}>${icon('share')}${esc(D.share(n))}</button>
+      ${n < 2 ? `<p class="field__note">${esc(D.vote(n))}</p>` : ''}
       <p class="field__note">${esc(D.note)}</p></div>
   </div>`;
 }
@@ -31,7 +32,7 @@ export function sharedTemplate({ items, saved }) {
   return `<div class="page decide">${head(D.sharedTitle(items.length))}
     <p>${esc(D.sharedLead)}</p>
     <ul class="decide__list">${items.map((x) => `<li><a class="decide__row" href="#shop=${encodeURIComponent(x.shop.id)}">${info(x)}${icon('chevron-right', 'icon--sm')}</a></li>`).join('')}</ul>
-    <div class="decide__foot">${items.length > 1 ? `<button type="button" class="btn btn--primary" data-action="vote-shared">${esc(D.vote(items.length))}</button>` : ''}
+    <div class="decide__foot">${items.length > 1 ? `<button type="button" class="btn btn--primary" data-action="vote-shared">${both(D.vote(items.length), D.voteWide(items.length))}</button>` : ''}
       <button type="button" class="btn" data-action="shared-save" ${saved ? 'disabled' : ''}>${icon('bookmark')}${esc(saved ? D.savedAll : D.saveAll)}</button></div>
   </div>`;
 }

@@ -7,6 +7,7 @@
 // test(shop, ctx) が true の店だけ残る。ctx には { now, openState } が入る。
 
 import { STR } from './strings.js';
+import { priceFit } from './data.js';
 
 const F = STR.filter;
 const hasText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -29,11 +30,11 @@ export const FILTER_SECTIONS = [
     id: 'budget',
     type: 'segment',
     label: F.budget,
-    // 予算（budget）が書かれていない店は、金額を選ぶと出さない
+    // max：表示している一品の値段（学割があれば学割）で決める。値段が未確認の店は、一覧の下に分けて出す
     options: [
-      { value: 'u800', label: F.budgetOptions.u800, test: (s) => s.budget !== null && s.budget <= 800 },
-      { value: 'u1000', label: F.budgetOptions.u1000, test: (s) => s.budget !== null && s.budget <= 1000 },
-      { value: 'u1500', label: F.budgetOptions.u1500, test: (s) => s.budget !== null && s.budget <= 1500 },
+      { value: 'u800', max: 800, label: F.budgetOptions.u800, test: (s) => priceFit(s, 800) === 'in' },
+      { value: 'u1000', max: 1000, label: F.budgetOptions.u1000, test: (s) => priceFit(s, 1000) === 'in' },
+      { value: 'u1500', max: 1500, label: F.budgetOptions.u1500, test: (s) => priceFit(s, 1500) === 'in' },
       { value: 'any', label: F.budgetOptions.any },
     ],
   },
@@ -95,6 +96,9 @@ export const QUICK_CHIPS_PHONE = [
 export function quickChipOn(chip, values) {
   return Object.entries(chip.set).every(([k, v]) => values[k] === v);
 }
+
+/** 選んでいる予算の上限（円）。選んでいなければ null */
+export const budgetMaxOf = (values) => FILTER_SECTIONS.find((x) => x.id === 'budget').options.find((o) => o.value === values.budget)?.max ?? null;
 
 /** 選んでいる条件の数（しぼりこみボタンの赤い丸） */
 export function countActive(values) {

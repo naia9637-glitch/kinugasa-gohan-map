@@ -31,7 +31,7 @@ export function typeResultTemplate({ type, fromWelcome }) {
     <p class="typecard__code">${esc(type.code)}</p>
     <h1>${esc(type.name)}</h1>
     <p class="typecard__catch">${esc(type.catch)}</p>
-    <div class="typecard__more"><p>${esc(type.desc)}</p>
+    <div class="typecard__more"><p>${esc(type.desc)}</p><p class="typecard__use">${esc(STR.me.typeUse)}</p>
       <div class="stack"><button type="button" class="btn btn--primary" data-action="save-type-image">${icon('share')}${esc(W.saveImage)}</button>
       <button type="button" class="btn" data-action="welcome-done">${esc(W.toToday)}</button></div></div>
   </div>`;

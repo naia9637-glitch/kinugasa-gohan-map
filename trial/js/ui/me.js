@@ -30,13 +30,14 @@ export function meTemplate({ type, stats, balance, budgetText, changed, month, w
     type ? { action: 'redo-welcome', label: changed ? M.typeChanged : R.redo } : null,
   ].filter(Boolean);
   const reset = row({ action: 'open-reset', label: R.reset });
+  const first = `<section class="me__first"><h2>${esc(M.firstTitle)}</h2><p>${esc(M.firstText)}</p><button type="button" class="btn" data-action="pick-shop">${icon('check', 'icon--sm')}${esc(M.firstAction)}</button></section>`;
   const stat = (tab, n, unit, label) => `<button type="button" class="stat" data-action="go-saved" data-tab="${tab}" data-id="${esc(label)}"><b>${n}<small>${esc(unit)}</small></b>${esc(label)}</button>`;
   return `<div class="me">
     ${type
       ? `<a class="me__type tone--${toneOf(dish)}" href="#type"><span>${esc(type.code)}</span><h1>${esc(type.name)}</h1>${dishSvg(dish)}</a>`
       : `<button type="button" class="me__type tone--sun" data-action="redo-welcome"><span>${esc(M.noTypeText)}</span><h1>${esc(M.startLines[0])}<span class="nowrap">${esc(M.startLines[1])}</span></h1>${dishSvg(dish)}</button>`}
     ${warning ? `<p class="warn">${esc(warning)}</p>` : ''}
-    <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
+    ${stats.visitedShops ? `<div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>` : first}
     ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
     ${progress ? `<div class="me__side">${progressBlock(progress)}</div>` : ''}
     <ul class="setrows">${rows.map(row).join('')}<li class="pc">${reset.slice(4, -5)}</li></ul>

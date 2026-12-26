@@ -4,12 +4,12 @@
 
 import { STR } from './strings.js';
 import { TABS } from './tabs.js';
-import { FILTER_SECTIONS, QUICK_CHIPS, QUICK_CHIPS_PHONE, quickChipOn, countActive } from './filters.js';
+import { FILTER_SECTIONS, QUICK_CHIPS, QUICK_CHIPS_PHONE, quickChipOn, countActive, budgetMaxOf } from './filters.js';
 import { WITH, FOODS, askFilter } from './ask.js';
 import { dishOf, dishOfFood, toneOf } from './dishes.js';
 import { CAMPUS, HERE_MAX_M } from './campus.js';
 import {
-  loadConfig, loadShops, loadTypes, loadNews, filterShops, sortShops, searchShops, openInfo, openState, shopPrice,
+  loadConfig, loadShops, loadTypes, loadNews, filterShops, sortShops, searchShops, openInfo, openState, shopPrice, payPrice, priceFit, isSideDish, arrival, goTier, serveUnsure,
   jst, dayKey, weekKey, walkRadius, distanceMeters, walkMinutes,
 } from './data.js';
 import { rankShops } from './recommend.js';
@@ -26,6 +26,7 @@ import { esc, loadIconSprite, useInlineSprite } from './ui/dom.js';
 import { tabbarTemplate } from './ui/tabbar.js';
 import { emptyTemplate } from './ui/empty.js';
 import { shopRows } from './ui/row.js';
+import { payText } from './ui/shop.js';
 import { askTemplate } from './ui/ask.js';
 import { pickTemplate } from './ui/pick.js';
 import { detailTemplate, credit as creditHtml } from './ui/detail.js';
@@ -38,7 +39,7 @@ import { monthTemplate } from './ui/month.js';
 import { postTemplate, postDoneTemplate, postSuggestTemplate, postPlaceTemplate } from './ui/post.js';
 import { placesUsable, suggestPlaces, placeDetail, SEARCH_MIN_CHARS, SEARCH_DELAY_MS } from './places.js';
 import { filterSheetTemplate } from './ui/filter.js';
-import { newListDialog, pickListDialog, pickShopDialog, pickShopRows, budgetDialog, resetDialog, photoDialog, stickerDialog } from './ui/dialog.js';
+import { newListDialog, pickListDialog, pickShopDialog, fillListDialog, pickShopRows, budgetDialog, resetDialog, photoDialog, stickerDialog } from './ui/dialog.js';
 import { pineditTemplate, pineditValue } from './ui/pinedit.js';
 import { createSheet } from './ui/sheet.js';
 import {
@@ -54,9 +55,10 @@ import { decideTemplate, sharedTemplate, voteTemplate } from './ui/decide.js';
 import { stickerBookTemplate } from './ui/stickerbook.js';
 import { stickerArt, loadStickerFonts } from './ui/stickerart.js';
 import { QUESTIONS_TODAY, MATCH_SIZE, matchShops } from './match.js';
+import { spotlight, reasonsFor, compareShops } from './reasons.js';
 import { matchQuestionTemplate, matchResultTemplate } from './ui/match.js';
-import { TIME_LIMITS, cleanTime, timeCost, timeShops } from './timeplan.js';
-import { STICKERS, stickerState, conquest } from './stickers.js';
+import { TIME_LIMITS, cleanTime, timeBack, timeShops, timeRescue } from './timeplan.js';
+import { STICKERS, stickerState, stickerShops, stickerOrigin, conquest } from './stickers.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
 
@@ -171,6 +173,7 @@ function enterRoute(route) {
   if (route.name === 'shop' && ['today', 'pick'].includes(from?.name)) {
     S.setMeta({ todayOpened: { date: dayKey(), id: route.id } }, { silent: true });
   }
+  if (route.name === 'pick' && booted && !st.deck.length) dealAsk(st);
   if (route.name === 'visit') S.startVisit(route.id);
   if (['me', 'stickers', 'vote'].includes(route.name)) loadStickerFonts();
   if (route.name === 'stickers') {
@@ -181,8 +184,10 @@ function enterRoute(route) {
   // 結果の画面ではボタンを隠さないように、出るときに知らせる
   if (from?.name === 'vote' && vote?.step === 'result') setTimeout(announceStickers, 700);
   if (from?.name === 'vote' && !['vote', 'shop'].includes(route.name)) vote = null;
-  if (route.name === 'match' && !['match', 'shop', 'visit', 'vote'].includes(from?.name)) { match = { step: 0, answers: {}, page: 0 }; delete scrollMemory.match; }
+  if (route.name === 'match' && !['match', 'shop', 'visit', 'vote'].includes(from?.name)) { match = freshMatch(st); delete scrollMemory.match; }
   if (route.name === 'saved' && from?.name !== 'decide') decidePicked = null;
+  if (route.name !== 'time') timeUndo = null;
+  if (!MAP_ROUTES.has(route.name) && route.name !== 'shop') { relaxUndo = null; unknownOpen = false; }
   if (route.name === 'news') S.openNews(route.id);
   if (route.name === 'filter' && !st.filterDraft) S.openFilterDraft();
   if (route.name !== 'filter' && st.filterDraft) S.dropFilterDraft();
@@ -222,38 +227,70 @@ const typeOf = (state, code) => state.types.find((t) => t.code === code)
 
 function rowItems(state, shops) {
   const now = new Date();
-  return shops.map((shop) => ({ shop, info: openInfo(shop, now), saved: state.saved.includes(shop.id) }));
+  return shops.map((shop) => ({ shop, info: openInfo(shop, now), arr: arrival(shop, now), serve: serveUnsure(shop, now), saved: state.saved.includes(shop.id) }));
 }
 
 function listBody(state, shops) {
   if (state.loadError) return emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText });
   if (!state.shops.length) return emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText });
   if (!shops.length) {
-    const relax = isWide() ? [] : relaxOptions(state);
+    const relax = relaxOptions(state);
     return emptyTemplate({
-      title: STR.map.noneTitle, text: relax.length ? STR.map.relaxTitle : STR.map.noneText,
+      title: relax[0]?.note || STR.map.noneTitle, text: relax.length ? STR.map.relaxTitle : STR.map.noneText,
       actions: relax.length
-        ? relax.map((o, i) => ({ action: 'relax', value: o.key, label: STR.map.relaxCount(STR.map.relax[o.key], o.count), primary: i === 0 }))
+        ? relax.map((o, i) => ({ action: 'relax', value: o.key, label: o.label, primary: i === 0 }))
         : [{ href: '#filter', label: STR.map.filterButton, primary: true }],
-    });
+    }) + unknownHtml(state);
   }
-  return shopRows(rowItems(state, shops));
+  // 閉まっている店は、見出しで分ける（「近い順」なのに順番が飛んで見えないように）
+  const rows = rowItems(state, shops);
+  const open = rows.filter((x) => x.info.state !== 'closed');
+  const closed = rows.filter((x) => x.info.state === 'closed');
+  return (open.length ? shopRows(open) : '')
+    + (closed.length ? `<h3 class="rows__head">${esc(STR.map.closedHead(closed.length))}</h3>${shopRows(closed)}` : '') + unknownHtml(state);
+}
+
+/** 予算を選んだとき：ほかの条件には合うが、値段だけ未確認の店（目安が予算を超える店は入れない）。見たい人だけが開く */
+let unknownOpen = false;
+function unknownPriceShops(state) {
+  const max = budgetMaxOf(state.filters);
+  if (!max) return [];
+  return visibleShops(state, { ...state.filters, budget: undefined }).filter((s) => priceFit(s, max) === 'unknown' && (s.budget === null || s.budget <= max));
+}
+function unknownHtml(state) {
+  const list = unknownPriceShops(state);
+  if (!list.length) return '';
+  const button = `<button type="button" class="link rows__more" data-action="toggle-unknown" aria-expanded="${unknownOpen}">${esc(unknownOpen ? STR.map.unknownPriceHide : STR.map.unknownPrice(list.length))}</button>`;
+  return unknownOpen ? `<h3 class="rows__head">${esc(STR.map.unknownPriceHead)}</h3>${shopRows(rowItems(state, list))}${button}` : button;
 }
 
 /** 0件のとき：条件を1つだけゆるめると、何軒になるか（増えるものだけ、多い順に3つ） */
-const BUDGET_NEXT = { u800: 'u1000', u1000: 'u1500', u1500: undefined };
-const WALK_NEXT = { w5: 'w10', w10: 'w15', w15: undefined };
-function relaxed(filters, key) {
-  if (key === 'budget') return { ...filters, budget: BUDGET_NEXT[filters.budget] };
-  if (key === 'walk') return { ...filters, walk: WALK_NEXT[filters.walk] };
-  return { ...filters, [key]: key === 'mood' ? [] : undefined };
+let relaxUndo = null; // ゆるめる前の条件 { filters, query }
+/** 1つだけゆるめた条件。予算と徒歩は、お店が見つかるところまで1段ずつ広げる */
+function relaxed(state, key) {
+  const f = state.filters;
+  if (key !== 'budget' && key !== 'walk') return { values: { ...f, [key]: key === 'mood' ? [] : undefined }, label: STR.map.relax[key] };
+  const options = FILTER_SECTIONS.find((x) => x.id === key).options.filter((o) => o.test);
+  const steps = [...options.slice(options.findIndex((o) => o.value === f[key]) + 1), { value: undefined, label: '' }];
+  const step = steps.find((o) => visibleShops(state, { ...f, [key]: o.value }).length) || steps[steps.length - 1];
+  return { values: { ...f, [key]: step.value }, label: (key === 'budget' ? STR.map.relaxBudget : STR.map.relaxWalk)(step.label.replace('〜', '')) };
+}
+/** あといくら出せば見つかるか（予算のほかの条件は変えない） */
+function yenMore(state) {
+  const max = budgetMaxOf(state.filters);
+  const over = max ? visibleShops(state, { ...state.filters, budget: undefined }).map(payPrice).filter((n) => n !== null && n > max) : [];
+  return over.length ? Math.min(...over) - max : 0;
 }
 function relaxOptions(state) {
   const f = state.filters;
   const keys = ['budget', 'walk', 'openNow', 'with', 'student', 'cashless', 'mood'].filter((k) => (k === 'mood' ? f.mood?.length : f[k] && f[k] !== 'any'));
-  const out = keys.map((key) => ({ key, count: visibleShops(state, relaxed(f, key)).length }));
-  if (state.query) out.push({ key: 'query', count: visibleShops({ ...state, query: '' }).length });
-  return out.filter((o) => o.count).sort((a, b) => b.count - a.count).slice(0, 3);
+  const more = yenMore(state);
+  const out = keys.map((key) => { const r = relaxed(state, key); return { key, values: r.values, label: r.label, count: visibleShops(state, r.values).length, note: key === 'budget' && more ? STR.map.yenMore(more) : '' }; });
+  if (state.query) out.push({ key: 'query', values: f, label: STR.map.relax.query, count: visibleShops({ ...state, query: '' }).length, note: '' });
+  // あと少しのお金で見つかるときは、それを先に。ほかは、増える軒数の多い順
+  const near = (o) => (o.key === 'budget' && more && more <= 200 ? 1 : 0);
+  return out.filter((o) => o.count).sort((a, b) => near(b) - near(a) || b.count - a.count).slice(0, 3)
+    .map((o) => ({ ...o, label: STR.map.relaxCount(o.label, o.count) }));
 }
 
 // ---------- 画面ごとの描画（HTML の文字列を返す） ----------
@@ -284,9 +321,27 @@ function noTypeEmpty() {
 /** 質問の答えに合うお店を、おすすめの順に並べる */
 function askRanking(state) {
   return rankShops(askFilter(state.shops, state.ask), {
-    now: new Date(), profile: state.profile, prefs: state.prefs,
-    lastRating: lastRatings(state.visits), yesterdayId: state.meta.yesterdayId,
+    ...rankContext(state), confirmed: { solo: (s) => s.solo === true, many: (s) => s.party === true }[state.ask.with],
   });
+}
+/** おすすめの順番に使う、いつもの好みと記録 */
+function rankContext(state) {
+  const since = Date.now() - 3 * 86400000;
+  return {
+    now: new Date(), profile: state.profile, prefs: state.prefs, lastRating: lastRatings(state.visits), yesterdayId: state.meta.yesterdayId,
+    recentStyles: state.visits.filter((v) => v.at > since).map((v) => shopById(state, v.shopId)?.style).filter((x) => x && x !== 'その他'),
+  };
+}
+/** 最初の3軒に、いちばん合う店・近い店・安い店を並べる */
+const withSpotlight = (state, ranked) => spotlight(ranked, { now: new Date(), lastRating: lastRatings(state.visits) });
+
+/** ホームの答えから、1軒ずつの画面に出す順番を決める */
+function dealAsk(st) {
+  const ids = withSpotlight(st, askRanking(st)).map((s) => s.id);
+  // きょう最初に出したお店を覚えて、あしたは少し下げる（毎日同じにならないように）
+  const today = dayKey();
+  if (ids.length && st.meta.daily?.date !== today) S.setMeta({ daily: { date: today, id: ids[0] }, yesterdayId: st.meta.daily?.id || '' }, { silent: true });
+  openDeck(ids);
 }
 
 function renderToday(state) {
@@ -337,7 +392,10 @@ function renderMyPost(state) {
 function renderPick(state) {
   const { food, with: w } = state.ask;
   // 順番は入った時に決めたまま（見ている途中で並びが変わらないように）
-  const shops = state.deck.map((id) => shopById(state, id)).filter(Boolean);
+  const all = state.deck.map((id) => shopById(state, id)).filter(Boolean);
+  const shops = all.slice(0, deckShown);
+  const now = new Date();
+  const why = reasonsFor(all, { now, company: w || '', profile: state.profile, lastRating: lastRatings(state.visits), visited: new Set(state.visits.map((v) => v.shopId)) });
   const emptyHtml = !booted ? '' : state.loadError
     ? emptyTemplate({ title: STR.map.loadErrorTitle, text: STR.map.loadErrorText })
     : emptyTemplate({
@@ -345,20 +403,28 @@ function renderPick(state) {
       actions: [{ href: '#post', label: STR.pick.noneAction, primary: true }, { action: 'back', label: STR.pick.noneOther }],
     });
   return pickTemplate({
-    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(x.shop), plan: deckPlan ? STR.time.total(timeCost(x.shop, deckPlan).total, timeCost(x.shop, deckPlan).left) : '' })),
+    items: rowItems(state, shops).map((x) => ({ ...x, routeUrl: MapApi.directionsUrl(x.shop), why: deckNote?.id === x.shop.id ? [deckNote.text, ...(why.get(x.shop.id) || [])].slice(0, 2) : why.get(x.shop.id) || [], plan: planOf(x.shop, now, !!state.here) })),
+    rest: all.length - shops.length,
     fromHere: !!state.here,
     label: deckLabel || STR.pick.label(FOODS.find((f) => f.value === food)?.label, WITH.find((o) => o.value === w)?.label),
     emptyHtml,
     first: !state.meta.swiped,
     canShuffle: !!deckLabel || !food,
+    wishes: deckAgain && all.length > 1,
   });
+}
+/** 空き時間から来たとき：大学に戻る時刻と、次の授業までの分 */
+function planOf(shop, now, here) {
+  if (!deckPlan) return null;
+  const b = timeBack(shop, deckPlan, now);
+  return { roomy: b.roomy, label: b.roomy ? STR.time.roomy : STR.time.tight, back: STR.time.back(b.at, here), rest: STR.time.rest(b.rest, deckPlan.spare) };
 }
 
 function renderMapSide(state) {
   // スマホではシートに、PC では左の一覧に出す
   const shops = visibleShops(state);
   return `<div class="page page--list">
-    ${listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here })}
+    ${listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here, canUndo: !!relaxUndo })}
   </div>`;
 }
 
@@ -372,12 +438,13 @@ function renderSheet(state) {
     }
     const now = new Date();
     return peekTemplate({
+      only: shops.length === 1 ? shops[0] : null, relax: shops.length ? null : relaxOptions(state)[0] || null, canUndo: !!relaxUndo,
       total: state.shops.length,
       count: shops.length,
       open: shops.filter((s) => openState(s, now) === 'open').length,
     });
   }
-  return listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here });
+  return listSheetTemplate({ count: shops.length, sort: state.sort, bodyHtml: listBody(state, shops), fromHere: !!state.here, canUndo: !!relaxUndo });
 }
 
 function renderDetail(state) {
@@ -390,9 +457,7 @@ function renderDetail(state) {
     })}</div>`;
   }
   return detailTemplate({
-    shop,
-    info: openInfo(shop, new Date()),
-    saved: state.saved.includes(shop.id),
+    ...rowItems(state, [shop])[0],
     showMap: !isWide() && !!config.mapsApiKey && state.mapStatus !== 'unavailable',
     mapsUrl: MapApi.mapsSearchUrl(shop),
     routeUrl: MapApi.directionsUrl(shop),
@@ -416,38 +481,55 @@ function renderVisit(state) {
 /** 1軒ずつの画面に出すお店を決める。label は右上の文字、plan は空き時間の内訳 */
 let deckLabel = '';
 let deckPlan = null;
-function openDeck(ids, { label = '', plan = null } = {}) {
+let deckShown = Infinity;  // はじめに出す軒数。残りは「ほかの○軒も見る」で出す
+let deckAgain = false;     // 「もう一回」を押したか（押したら、次の選び方を出す）
+let deckNote = null;       // 「さっきより○円安い」など { id, text }
+let deckSeen = new Set();
+const DECK_FIRST = 3;
+function openDeck(ids, { label = '', plan = null, first = DECK_FIRST } = {}) {
   S.setDeck(ids);
   deckLabel = label;
   deckPlan = plan;
+  deckShown = first;
+  deckAgain = false;
+  deckNote = null;
+  deckSeen = new Set(ids.slice(0, 1));
   delete scrollMemory.pick;
 }
 
-// ---------- 4問で、今日の3軒 ----------
-let match = { step: 0, answers: {}, page: 0 };
-let matchCache = { key: '', list: [] };
-/** 答えに合う順の全部。画面を描き直しても順番が変わらないように、答えと時刻（時）が同じ間は使い回す */
+// ---------- 4問で3軒を比べる ----------
+/** ホームで人数を選んでいたら、1問目は聞かない（上の「ひとり・変更」から変えられる） */
+function freshMatch(state) {
+  const w = state.ask.with;
+  return w ? { step: 1, answers: { company: w }, page: 0, extra: false, carried: true } : { step: 0, answers: {}, page: 0, extra: false, carried: false };
+}
+let match = freshMatch({ ask: {} });
+let matchCache = { key: '', list: { main: [], rest: [] } };
+/** 答えに合う順の全部。画面を描き直しても順番が変わらないように、答えが同じ間は、10分ごとにだけ作り直す */
 function matchAll(state) {
   const now = new Date();
-  const key = JSON.stringify([match.answers, dayKey(now), now.getHours(), state.shops.length, !!state.here, state.visits.length]);
+  const key = JSON.stringify([match.answers, dayKey(now), Math.floor(now.getTime() / 600000), state.shops.length, !!state.here, state.visits.length]);
   if (matchCache.key !== key) matchCache = { key, list: matchShops(state.shops, match.answers, { now, day: dayKey(now), lastRating: lastRatings(state.visits) }) };
   return matchCache.list;
 }
 const matchDone = () => match.step >= QUESTIONS_TODAY.length;
-const matchNow = (state) => (matchDone() ? matchAll(state).slice(match.page * MATCH_SIZE, (match.page + 1) * MATCH_SIZE) : []);
+const matchList = (state) => matchAll(state)[match.extra ? 'rest' : 'main'];
+const matchNow = (state) => (matchDone() ? matchList(state).slice(match.page * MATCH_SIZE, (match.page + 1) * MATCH_SIZE) : []);
 function renderMatch(state) {
   if (!matchDone()) {
     const question = QUESTIONS_TODAY[match.step];
-    return matchQuestionTemplate({ step: match.step, total: QUESTIONS_TODAY.length, question, answer: match.answers[question.id] });
+    return matchQuestionTemplate({ step: match.step, total: QUESTIONS_TODAY.length, question, answer: match.answers[question.id], carried: match.carried && match.step === 1 ? STR.ask.with[match.answers.company] : '' });
   }
   if (!state.shops.length) return booted ? `<div class="page">${emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText })}</div>` : '<p class="boot"></p>';
   const picked = matchNow(state);
   const rows = rowItems(state, picked.map((x) => x.shop));
+  const cmp = compareShops(picked, { now: new Date(), answers: match.answers });
+  const list = matchAll(state);
   return matchResultTemplate({
-    items: picked.map((x, i) => ({ ...x, ...rows[i] })),
-    answers: match.answers,
+    items: rows.map((x, i) => ({ ...x, ...cmp.each[i] })),
+    common: cmp, all: list.main.length, rest: list.rest.length, extra: match.extra, company: match.answers.company,
     labels: QUESTIONS_TODAY.map((q) => q.options.find((o) => o.value === match.answers[q.id])?.label || ''),
-    more: (match.page + 1) * MATCH_SIZE < Math.min(MATCH_SIZE * 4, state.shops.length),
+    more: (match.page + 1) * MATCH_SIZE < Math.min(MATCH_SIZE * 4, matchList(state).length),
   });
 }
 function showMatch() {
@@ -458,16 +540,16 @@ function showMatch() {
 
 // ---------- 空き時間から探す ----------
 const timeSet = (state) => cleanTime(state.meta.time);
+let timeUndo = null; // 「○分あれば」を押す前の条件
+function setTime(patch) { timeUndo = null; S.setMeta({ time: { ...timeSet(S.getState()), ...patch } }); }
 /** 間に合うお店を、おすすめの順に */
 function timeRanking(state) {
-  const now = new Date();
-  return rankShops(timeShops(state.shops, timeSet(state), now), {
-    now, profile: state.profile, prefs: state.prefs, lastRating: lastRatings(state.visits), yesterdayId: state.meta.yesterdayId,
-  });
+  return withSpotlight(state, rankShops(timeShops(state.shops, timeSet(state)), rankContext(state)));
 }
 function renderTime(state) {
   const t = timeSet(state);
-  return timeTemplate({ t, count: timeShops(state.shops, t).length, walk: t.free - t.wait - t.eat - t.spare });
+  const count = timeShops(state.shops, t).length;
+  return timeTemplate({ t, count, walk: t.free - t.wait - t.eat - t.spare, rescue: count ? [] : timeRescue(state.shops, t), canUndo: !!timeUndo });
 }
 
 // ---------- 友達と決める ----------
@@ -479,7 +561,7 @@ const itemsOf = (state, ids) => rowItems(state, ids.map((id) => shopById(state, 
 const sharedIds = (state) => [...new Set(String(state.route.id || '').split(','))].filter((id) => shopById(state, id)).slice(0, DECIDE_MAX);
 function renderDecide(state) {
   if (!state.saved.some((id) => shopById(state, id))) return `<div class="page">${emptyTemplate({ dish: 'don', title: STR.saved.wantEmptyTitle, text: STR.saved.wantEmptyText, actions: [{ href: '#today', label: STR.saved.findNearby, primary: true }] })}</div>`;
-  return decideTemplate({ items: itemsOf(state, [...state.saved].reverse()), picked: pickedIds(state), max: DECIDE_MAX });
+  return decideTemplate({ items: itemsOf(state, [...state.saved].reverse()), picked: pickedIds(state), max: DECIDE_MAX, auto: !decidePicked });
 }
 function renderShared(state) {
   const ids = sharedIds(state);
@@ -500,8 +582,9 @@ function finishVote() {
 }
 
 // ---------- ステッカー ----------
+const campusShops = (state) => state.shops.map((s) => ({ ...s, campusMin: walkMinutes(distanceMeters(CAMPUS, s)) }));
 function stickersNow(state) {
-  const shops = state.shops.map((s) => ({ ...s, campusMin: walkMinutes(distanceMeters(CAMPUS, s)) }));
+  const shops = campusShops(state);
   return stickerState({ visits: state.visits, shops, saved: state.saved, posts: state.posts, meta: state.meta });
 }
 /** 新しくもらえたステッカーがあれば知らせる */
@@ -514,22 +597,23 @@ function announceStickers() {
   showToast(STR.stickers.toast(got[got.length - 1].name), { check: true, action: { action: 'open-stickers', label: STR.stickers.see } });
 }
 let freshStickers = [];
-function renderStickers(state) { return stickerBookTemplate({ list: stickersNow(state), fresh: freshStickers }); }
+function renderStickers(state) { return stickerBookTemplate({ list: stickersNow(state), rate: conquest(state.visits, state.shops), fresh: freshStickers }); }
 function progressOf(state) {
   const shopVisits = [...state.visits].sort((a, b) => b.at - a.at).map((visit) => ({ visit, shop: shopById(state, visit.shopId) })).filter((x) => x.shop);
   const recent = shopVisits.filter((x, i) => shopVisits.findIndex((y) => y.shop.id === x.shop.id) === i).slice(0, 3);
   const count = {};
   shopVisits.forEach(({ shop }) => { if (shop.style) count[shop.style] = (count[shop.style] || 0) + 1; });
   const top = Object.entries(count).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
-  return { list: stickersNow(state), rate: conquest(state.visits, state.shops), top: STR.month.styleValue[top] || top, recent };
+  return { list: stickersNow(state), top: STR.month.styleValue[top] || top, recent };
 }
 
 /** 保存の一覧（並べ替えと、営業中のしぼりこみ） */
 function savedShops(state, ids) {
   let shops = ids.map((id) => shopById(state, id)).filter(Boolean);
-  const sort = state.meta.savedSort || 'added';
+  const few = state.saved.length < 3; // 並べ替えのボタンが出ない軒数では、前の設定を使わない
+  const sort = few ? 'added' : state.meta.savedSort || 'added';
   shops = sort === 'added' ? shops.reverse() : sortShops(shops, sort);
-  return state.meta.savedOpen ? shops.filter((s) => openState(s, new Date()) === 'open') : shops;
+  return state.meta.savedOpen && !few ? shops.filter((s) => openState(s, new Date()) === 'open') : shops;
 }
 
 function renderSaved(state) {
@@ -724,8 +808,9 @@ function renderMapPane(state, screen, wide) {
     }
     setHtml(els.sheetBody, renderSheet(state));
     // ピンを選んでいる間は、カードが全部見える高さまでシートを上げる
-    const cardOn = route === 'map' && !!els.sheetBody.querySelector('.spot');
-    if ((els.mapview.dataset.card === '1') !== cardOn) { els.mapview.dataset.card = cardOn ? '1' : '0'; sheet.refresh(); }
+    // 0軒のとき・条件をゆるめたあとは、ボタンの段の分だけ上げる
+    const card = route !== 'map' ? '0' : els.sheetBody.querySelector('.spot') ? '1' : els.sheetBody.querySelector('.peek--none, .peek--two') ? '2' : '0';
+    if ((els.mapview.dataset.card || '0') !== card) { els.mapview.dataset.card = card; sheet.refresh(); }
   }
 
   if (configLoaded && needsMap(state, screen, wide)) ensureMap();
@@ -743,7 +828,7 @@ function onSheetSettle(next) {
 async function ensureMap() {
   if (mapRequested) return;
   mapRequested = true;
-  if (!config.mapsApiKey) { S.setMapStatus('unavailable', 'nokey'); return; }
+  if (!config.mapsApiKey) { mapFailed('nokey'); return; }
   S.setMapStatus('loading');
   try {
     const el = await MapApi.initMap({
@@ -756,7 +841,7 @@ async function ensureMap() {
       pinEdit: PIN_EDIT,
       onPinClick: onPinClick,
       onMapClick: () => S.selectShop(null),
-      onFailure: (reason) => S.setMapStatus('unavailable', reason),
+      onFailure: mapFailed,
       onCampusMove: () => renderPinEdit(),
       rings: [5, 10].map((min) => ({ meters: walkRadius(min), label: STR.map.ring(min) })),
     });
@@ -767,8 +852,29 @@ async function ensureMap() {
     if (PIN_EDIT) renderPinEdit();
   } catch (err) {
     console.warn(err);
-    S.setMapStatus('unavailable', err.reason || 'loadfail');
+    mapFailed(err.reason || 'loadfail');
   }
+}
+/** 地図が出せないとき：条件はそのままで、一覧を開いておく（スマホ） */
+function mapFailed(reason) {
+  S.setMapStatus('unavailable', reason);
+  if (!isWide() && S.getState().route.name === 'map') replaceRoute('#list');
+}
+/** 地図の上で、そのお店を選んだ状態にする。下のカードに名前と徒歩が出る */
+function showOnMap(id) {
+  const shop = shopById(S.getState(), id);
+  if (!shop) return;
+  if (!MapApi.isReady()) { location.hash = `#shop=${encodeURIComponent(id)}`; return; }
+  S.selectShop(id);
+  MapApi.focus(shop, 17, isWide() ? 0 : (cardHeight() - $('map-top').offsetHeight) / 2);
+}
+/** 検索を確定したとき：見つかった店が、地図の外にあっても見えるようにする */
+function showFound() {
+  const st = S.getState();
+  if (!st.query || !MAP_ROUTES.has(st.route.name)) return;
+  const shops = visibleShops(st);
+  if (shops.length === 1 && st.route.name === 'map') showOnMap(shops[0].id);
+  else if (shops.length && shops.length <= 12) MapApi.fit(shops, isWide() ? 0 : cardHeight());
 }
 
 function onPinClick(id) {
@@ -790,7 +896,7 @@ function pinOf(shop) {
   const closed = openState(shop, now) === 'closed';
   const price = shopPrice(shop);
   return {
-    label: (price === null ? shop.name : shop.picks[0]?.price != null ? STR.yen(price) : STR.detail.budgetText(price)),
+    label: (price === null ? shop.name : payPrice(shop) !== null ? payText(shop.picks[0]) : STR.detail.budgetText(price)),
     iconName: dishOf(shop),
     closed,
   };
@@ -813,13 +919,13 @@ function placeMap(state, wide) {
   MapApi.setRings(wide || state.meta.rings !== false);
 
   let ids;
-  if (MAP_ROUTES.has(route)) ids = visibleShops(state).map((s) => s.id);
+  if (MAP_ROUTES.has(route)) ids = [...visibleShops(state), ...(unknownOpen ? unknownPriceShops(state) : [])].map((s) => s.id);
   else if (route === 'saved') ids = savedShops(state, state.saved).map((s) => s.id);
   else if (route === 'match' && matchDone()) ids = matchNow(state).map((x) => x.shop.id);
   else if (route === 'time') ids = timeShops(state.shops, timeSet(state)).map((s) => s.id);
   else if (route === 'decide') ids = pickedIds(state);
   else if (route === 'share') ids = sharedIds(state);
-  else if (route === 'pick' && deckLabel) ids = state.deck; // 空き時間・抽選から来たときは、その候補だけ
+  else if (route === 'pick' && deckLabel) ids = state.deck; // 空き時間・抽選・ステッカーから来たときは、その候補だけ
   else ids = state.shops.map((s) => s.id);
   MapApi.showOnly(ids);
 
@@ -866,7 +972,8 @@ function renderDialog(state) {
   if (d.type === 'pickShop') html = pickShopDialog({ query: dialogDraft.q || '', shops: pickShopResults(state, dialogDraft.q) });
   if (d.type === 'budget') html = budgetDialog({ value: state.profile?.budgetMax ?? null });
   if (d.type === 'reset') html = resetDialog();
-  if (d.type === 'sticker') { const s = STICKERS.find((x) => x.id === d.id); if (s) html = stickerDialog({ ...s, artHtml: stickerArt(s.id) }); }
+  if (d.type === 'sticker') { const s = STICKERS.find((x) => x.id === d.id); if (s) { const o = stickerOrigin(s.id, { visits: state.visits, shops: campusShops(state), posts: state.posts, meta: state.meta }); html = stickerDialog({ ...s, artHtml: stickerArt(s.id), got: o ? STR.stickers.got(new Date(o.at), o.name) : '' }); } }
+  if (d.type === 'fillList') { const l = state.lists.find((x) => x.id === d.id); if (l) html = fillListDialog({ list: l, shops: [...state.saved].reverse().map((id) => shopById(state, id)).filter(Boolean) }); }
   if (d.type === 'photo') {
     const shop = shopById(state, d.shopId);
     const p = shop?.myPhoto ? { image: shop.myPhoto, item: shop.mine[0].item } : shop?.picks.find((x) => x.image);
@@ -923,12 +1030,23 @@ const handlers = {
   back: () => goBack(),
 
   // 保存・リスト
+  // 結果は、押したしおりの色と文字で返す（通知で値段や営業時間を隠さない）。保存の画面で外したときだけ、元に戻すを出す
   'toggle-save': ({ id }) => {
+    const { saved, lists, route } = S.getState();
     const nowSaved = S.toggleSaved(id);
     if (!S.getState().storageOk) { showToast(STR.common.storageError); return; }
     if (nowSaved) bounce(id);
-    showToast(nowSaved ? STR.detail.savedToast : STR.detail.unsavedToast,
-      nowSaved ? { action: { action: 'pick-list', id, label: STR.detail.addToList } } : {});
+    say(nowSaved ? STR.detail.savedToast : STR.detail.unsavedToast);
+    if (nowSaved || route.name !== 'saved') return;
+    unsaved = { saved, lists };
+    showToast(STR.detail.unsavedToast, { action: { action: 'unsave-undo', label: STR.post.undo } });
+  },
+  'unsave-undo': () => { if (unsaved) S.restoreSaved(unsaved); unsaved = null; hideToast(); },
+  'list-fill': ({ id }) => openDialog({ type: 'fillList', id }),
+  'dialog-fill': ({ id }) => {
+    const st = S.getState();
+    const list = st.lists.find((l) => l.id === st.dialog.id);
+    if (list) S.setShopInList(list.id, id, !list.shopIds.includes(id));
   },
   'pick-list': ({ id }) => openDialog({ type: 'pickList', shopId: id }),
   'new-list': ({ then }) => openDialog({ type: 'newList', group: 'gb', then: then || '' }),
@@ -940,6 +1058,8 @@ const handlers = {
     const list = S.createList(name, d.group);
     if (d.then) S.setShopInList(list.id, d.then, true);
     closeDialog();
+    // 保存の画面で作ったときは、続けて中に入れるお店を選ぶ
+    if (!d.then && S.getState().route.name === 'saved' && S.getState().saved.length) { if (S.getState().savedList !== list.id) S.setSavedList(list.id); openDialog({ type: 'fillList', id: list.id }); return; }
     showToast(STR.dialog.listCreated(name));
   },
   'dialog-toggle-list': ({ id }) => {
@@ -973,12 +1093,7 @@ const handlers = {
   },
   'ask-food': ({ value }, el) => {
     S.setAsk({ ...S.getState().ask, food: value });
-    const st = S.getState();
-    const ids = askRanking(st).map((s) => s.id);
-    // きょう最初に出したお店を覚えて、あしたは少し下げる（毎日同じにならないように）
-    const today = dayKey();
-    if (ids.length && st.meta.daily?.date !== today) S.setMeta({ daily: { date: today, id: ids[0] }, yesterdayId: st.meta.daily?.id || '' }, { silent: true });
-    openDeck(ids);
+    dealAsk(S.getState());
     zoomFrom = value ? el : null;
     location.hash = '#pick';
   },
@@ -995,6 +1110,7 @@ const handlers = {
   // マップ
   'quick-chip': ({ chip }) => {
     const c = [...QUICK_CHIPS, ...QUICK_CHIPS_PHONE].find((x) => x.id === chip);
+    relaxUndo = null;
     const values = { ...S.getState().filters };
     const on = quickChipOn(c, values);
     Object.entries(c.set).forEach(([k, v]) => { values[k] = on ? undefined : v; });
@@ -1006,27 +1122,54 @@ const handlers = {
     el?.animate((on ? [...colors].reverse() : colors).map((backgroundColor) => ({ backgroundColor })), { duration: 150, pseudoElement: '::before' });
   },
   relax: ({ value }) => {
-    if (value === 'query') { $('map-search').value = ''; S.setQuery(''); } else S.setFilters(relaxed(S.getState().filters, value));
+    const st = S.getState();
+    relaxUndo = { filters: st.filters, query: st.query };
+    if (value === 'query') { $('map-search').value = ''; S.setQuery(''); } else S.setFilters(relaxed(st, value).values);
   },
+  'relax-undo': () => {
+    if (!relaxUndo) return;
+    const { filters, query } = relaxUndo;
+    relaxUndo = null;
+    $('map-search').value = query;
+    S.setQuery(query, { silent: true });
+    S.setFilters(filters);
+  },
+  'toggle-unknown': () => { unknownOpen = !unknownOpen; render(S.getState()); },
+  'show-on-map': ({ id }) => showOnMap(id),
   'toggle-rings': () => S.setMeta({ rings: S.getState().meta.rings === false }),
   'see-photo': ({ id }) => openDialog({ type: 'photo', shopId: id }),
   // 1軒ずつ：ボタンでも前後に動ける
   'pick-step': ({ dir }) => movePick(currentPick() + Number(dir)),
+  'pick-rest': () => { const at = currentPick(); deckShown = Infinity; render(S.getState()); movePick(at + 1); },
   // もう一回：今と違うお店を、開いている店を優先して選ぶ
   'pick-again': () => {
     const st = S.getState();
     const now = new Date();
     const cur = st.deck[currentPick()];
     const rest = st.deck.filter((id) => id !== cur && shopById(st, id));
-    const open = rest.filter((id) => openState(shopById(st, id), now) === 'open');
+    const open = rest.filter((id) => goTier(shopById(st, id), now) === 0);
     const pool = open.length ? open : rest;
     const id = pool[Math.floor(Math.random() * pool.length)];
-    if (!id) return;
-    S.setDeck([id, ...st.deck.filter((x) => x !== id)]);
-    render(S.getState());
-    els.page.scrollTop = 0;
-    updatePickCount();
-    shuffleDish();
+    if (id) redeal(id);
+  },
+  // もう一回のあと：今のお店より安い・近い・ちがう種類の中から、おすすめの順でいちばん上
+  'pick-wish': ({ value }) => {
+    const st = S.getState();
+    const now = new Date();
+    const cur = shopById(st, st.deck[currentPick()]);
+    if (!cur) return;
+    const price = payPrice(cur);
+    const better = {
+      price: (s) => !isSideDish(s) && payPrice(s) !== null && payPrice(s) < (price ?? cur.budget ?? Infinity),
+      near: (s) => s.walkMin < cur.walkMin,
+      other: (s) => s.genre !== cur.genre && dishOf(s) !== dishOf(cur),
+    }[value];
+    const pool = rankShops(st.deck.map((x) => shopById(st, x)).filter((s) => s && s.id !== cur.id), rankContext(st))
+      .filter((s) => goTier(s, now) === 0 && better(s) && s.walkMin <= Math.max(15, cur.walkMin));
+    const next = pool.find((s) => !deckSeen.has(s.id)) || (value === 'other' ? null : pool[0]);
+    if (!next) { showToast(STR.pick.wishNone[value]); return; }
+    const gap = value === 'price' ? (price !== null ? price - payPrice(next) : 0) : cur.walkMin - next.walkMin;
+    redeal(next.id, value === 'other' || gap > 0 ? STR.pick.wishGot[value](gap) : '');
   },
   sort: ({ sort }) => S.setSort(sort),
   locate: async () => {
@@ -1053,7 +1196,7 @@ const handlers = {
     S.setFilterDraft({ ...d, [value]: !d[value] });
   },
   'reset-filter': () => S.setFilterDraft({}),
-  'apply-filter': () => { S.commitFilterDraft(); goBack('#map'); },
+  'apply-filter': () => { relaxUndo = null; S.commitFilterDraft(); goBack('#map'); },
   'close-filter': () => goBack('#map'),
 
   // 行った記録
@@ -1147,7 +1290,7 @@ const handlers = {
   'post-pick-item': ({ index }) => {
     const st = S.getState();
     const p = shopById(st, st.postDraft.shopId)?.picks[Number(index)];
-    if (p) S.updatePostDraft({ item: p.item, price: p.price ?? '' });
+    if (p) S.updatePostDraft({ item: p.item, price: p.studentPrice ?? p.price ?? '' });
   },
   'post-pick-place': async ({ index }) => {
     const s = postSuggest.places[Number(index)];
@@ -1220,28 +1363,38 @@ const handlers = {
 
   // 削除・異議申し立て
   'time-step': ({ key, dir }) => {
-    const t = timeSet(S.getState());
     const [min, max, step] = TIME_LIMITS[key];
-    S.setMeta({ time: { ...t, [key]: Math.min(max, Math.max(min, t[key] + Number(dir) * step)) } });
+    setTime({ [key]: Math.min(max, Math.max(min, timeSet(S.getState())[key] + Number(dir) * step)) });
   },
-  'time-free': ({ value }) => S.setMeta({ time: { ...timeSet(S.getState()), free: Number(value) } }),
-  'time-budget': ({ value }) => S.setMeta({ time: { ...timeSet(S.getState()), budget: Number(value) } }),
+  'time-free': ({ value }) => setTime({ free: Number(value) }),
+  'time-budget': ({ value }) => setTime({ budget: Number(value) }),
+  'time-rescue': ({ index }) => {
+    const st = S.getState();
+    const before = timeSet(st);
+    const r = timeRescue(st.shops, before)[Number(index)];
+    if (!r) return;
+    setTime(r.patch);
+    timeUndo = before;
+    render(S.getState());
+  },
+  'time-undo': () => { if (timeUndo) setTime(timeUndo); },
   'time-go': () => {
     const st = S.getState();
     const t = timeSet(st);
     openDeck(timeRanking(st).map((s) => s.id), { label: STR.time.label(t.free, t.budget), plan: t });
     location.hash = '#pick';
   },
-  // 4問で、今日の3軒
+  // 4問で3軒を比べる
   'match-answer': ({ value }) => {
     const { step } = match;
     match = { ...match, answers: { ...match.answers, [QUESTIONS_TODAY[step].id]: value } };
     render(S.getState());
     // 選んだ印が見えてから、次へ
-    setTimeout(() => { if (match.step === step && S.getState().route.name === 'match') { match = { ...match, step: step + 1, page: 0 }; showMatch(); } }, 160);
+    setTimeout(() => { if (match.step === step && S.getState().route.name === 'match') { match = { ...match, step: step + 1, page: 0, extra: false }; showMatch(); } }, 160);
   },
-  'match-back': () => { match = { ...match, step: Math.max(0, match.step - 1) }; showMatch(); },
-  'match-again': () => { match = { step: 0, answers: {}, page: 0 }; showMatch(); },
+  'match-back': () => { match = { ...match, step: Math.max(0, match.step - 1), carried: false }; showMatch(); },
+  'match-again': () => { match = freshMatch(S.getState()); showMatch(); },
+  'match-extra': () => { match = { ...match, extra: !match.extra, page: 0 }; showMatch(); },
   'match-more': () => { match = { ...match, page: match.page + 1 }; showMatch(); },
   'match-vote': () => startVote(matchNow(S.getState()).map((x) => x.shop.id)),
   'saved-sort': ({ value }) => S.setMeta({ savedSort: value }),
@@ -1251,11 +1404,20 @@ const handlers = {
     const list = st.lists.find((l) => l.id === st.savedList);
     const ids = savedShops(st, list ? list.shopIds : st.saved).map((s) => s.id);
     for (let i = ids.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-    openDeck(ids, { label: STR.saved.lottery });
+    openDeck(ids, { label: STR.saved.lottery, first: Infinity });
     location.hash = '#pick';
     setTimeout(shuffleDish, 60);
   },
   'saved-map': () => { S.setFilters({ savedOnly: true }); location.hash = '#map'; },
+  // まだ持っていないステッカー：当てはまるお店を、おすすめの順に出す
+  'sticker-find': ({ id }) => {
+    if (id === 'post' || id === 'vote') { location.hash = id === 'post' ? '#post' : '#decide'; return; }
+    const st = S.getState();
+    const ids = withSpotlight(st, rankShops(stickerShops(id, campusShops(st), st.visits), rankContext(st))).map((s) => s.id);
+    if (!ids.length) { showToast(STR.stickers.findNone); return; }
+    openDeck(ids, { label: STICKERS.find((s) => s.id === id).name });
+    location.hash = '#pick';
+  },
   'see-sticker': ({ id }) => openDialog({ type: 'sticker', id }),
   'open-stickers': () => { hideToast(); location.hash = '#stickers'; },
   // 友達と決める
@@ -1390,7 +1552,7 @@ function onInput(e) {
   const el = e.target;
   const kind = el.dataset.input;
   const st = S.getState();
-  if (kind === 'search') S.setQuery(el.value);
+  if (kind === 'search') { relaxUndo = null; S.setQuery(el.value); }
   else if (kind === 'visit-other') S.updateVisitDraft({ other: el.value }, { silent: true });
   else if (kind === 'visit-note') S.updateVisitDraft({ note: el.value }, { silent: true });
   else if (kind === 'dialog-name') dialogDraft.name = el.value;
@@ -1454,6 +1616,26 @@ function shuffleDish() {
     if (done) clearInterval(shuffleTimer);
   }, 80);
 }
+/** 「もう一回」と、その次の選び方：選んだお店を先頭にして、最初に戻る */
+function redeal(id, note = '') {
+  const st = S.getState();
+  S.setDeck([id, ...st.deck.filter((x) => x !== id)]);
+  deckAgain = true;
+  deckSeen.add(id);
+  deckNote = note ? { id, text: note } : null;
+  render(S.getState());
+  els.page.scrollTop = 0;
+  updatePickCount();
+  shuffleDish();
+}
+
+let unsaved = null; // 保存をやめる前の一覧（元に戻す用）
+/** 画面には出さず、読み上げにだけ伝える */
+function say(text) {
+  let el = $('say');
+  if (!el) { el = Object.assign(document.createElement('p'), { id: 'say', className: 'sr-only' }); el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = text;
+}
 /** 保存したとき：しおりが1回だけはずむ */
 function bounce(id) {
   if (reducedMotion()) return;
@@ -1497,7 +1679,7 @@ function pickPostShop(shop) {
   postDone = '';
   postErrors = postErrors.filter((k) => !['name', 'item'].includes(k));
   const p = shop.picks[0];
-  S.updatePostDraft({ shopId: shop.id, name: shop.name, item: p?.item || '', price: p?.price ?? '', lat: undefined, lng: undefined, mapUrl: '' });
+  S.updatePostDraft({ shopId: shop.id, name: shop.name, item: p?.item || '', price: p?.studentPrice ?? p?.price ?? '', lat: undefined, lng: undefined, mapUrl: '' });
 }
 
 function clearPostError(key) {
@@ -1625,7 +1807,7 @@ async function boot() {
   }, { passive: true });
   document.body.addEventListener('change', (e) => { if (e.target.matches('[data-post-photo]')) onPhotoChange(e.target); });
   document.body.addEventListener('submit', (e) => {
-    if (e.target.matches('[data-action-submit="search"]')) { e.preventDefault(); document.activeElement?.blur(); }
+    if (e.target.matches('[data-action-submit="search"]')) { e.preventDefault(); document.activeElement?.blur(); showFound(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -1653,6 +1835,8 @@ async function boot() {
     S.setLoadError();
   }
   booted = true;
+  // お店を読み終える前に絵を押したとき・この画面で読み直したとき：ここで選び直す
+  if (S.getState().route.name === 'pick' && !S.getState().deck.length) dealAsk(S.getState());
   checkVisitPrompt();
   render(S.getState(), 'route');
 }

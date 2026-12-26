@@ -1,5 +1,6 @@
 // ui/shop.js — お店の小さな部品（徒歩と営業の1行・品と値段・保存のボタン）
 import { esc, icon } from './dom.js';
+import { payPrice, isSideDish } from '../data.js';
 import { STR } from '../strings.js';
 
 const C = STR.common;
@@ -19,11 +20,24 @@ export function statusHtml(info) {
   return `<span class="status status--${kind}"><b>${esc(info.allDay ? C.allDay : C.status[kind])}</b>${time ? `<span>・${esc(time)}</span>` : ''}</span>`;
 }
 
-/** スマホ：いちばんのおすすめの値段。わからないときは、わからないと書く */
+/** 学割があれば「学割750円」、なければ「850円」 */
+export const payText = (p) => (p.studentPrice !== null ? `${C.studentPrice}${STR.yen(p.studentPrice)}` : STR.yen(p.price));
+
+/** いちばんのおすすめの値段。学割と通常の値段は、1か所にまとめる。わからないときは、わからないと書く */
 export function priceHtml(shop) {
   const p = shop.picks[0];
-  if (p && p.price !== null) return `<b class="cost">${esc(STR.yen(p.price))}</b>`;
+  if (payPrice(shop) !== null) {
+    const sub = p.studentPrice !== null ? (p.price !== null ? C.regularPrice(p.price) : '') : isSideDish(shop) ? C.budgetHint(shop.budget) : '';
+    return `<b class="cost">${esc(payText(p))}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
+  }
   return `<b class="cost cost--none">${esc(shop.priceNote || C.noPrice)}</b>${shop.budget !== null ? `<span>${esc(C.budgetHint(shop.budget))}</span>` : ''}`;
+}
+
+/** 閉店が近いとき：着く時刻と、閉店までの分。arr は data.js の arrival() */
+export function arriveHtml(info, arr) {
+  if (info.state !== 'open' || info.allDay || !arr) return '';
+  if (arr.state === 'closed') return `<p class="arrive">${esc(C.arriveClosed(arr.at))}</p>`;
+  return arr.state === 'tight' || info.soon ? `<p class="arrive">${esc(C.arrive(arr.at, arr.left))}</p>` : '';
 }
 
 /** 徒歩○分と営業の状態（1行の文字） */
@@ -35,7 +49,7 @@ export function shopMeta(shop, info) {
 export function pickLine(shop) {
   const p = shop.picks[0];
   if (!p) return shop.genre ? esc(shop.genre) : '';
-  return `<span class="row__item">${esc(p.item)}</span>${p.price !== null ? `<span class="price">${esc(STR.yen(p.price))}</span>` : `<span class="price price--none sp">${esc(shop.priceNote || C.noPrice)}</span>`}`;
+  return `<span class="row__item">${esc(p.item)}</span>${payPrice(shop) !== null ? `<span class="price">${esc(payText(p))}</span>` : `<span class="price price--none sp">${esc(shop.priceNote || C.noPrice)}</span>`}`;
 }
 
 /** 写真があるときだけ出す。無いときは場所も取らない */

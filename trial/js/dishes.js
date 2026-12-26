@@ -4,7 +4,7 @@
 export const DISH_TONE = {
   men: 'tomato', don: 'sun', teishoku: 'mint', cafe: 'pink', plate: 'sky',
   udon: 'sky', kaisen: 'mint', nabe: 'sun', sushi: 'mint', konomi: 'tomato', yakitori: 'sun', inari: 'pink',
-  burger: 'tomato', gyoza: 'sun', cake: 'mint', pan: 'pink', onigiri: 'sun',
+  abura: 'sun', burger: 'tomato', gyoza: 'sun', cake: 'mint', pan: 'pink', onigiri: 'sun',
   omurice: 'tomato', pasta: 'sky', hamburg: 'mint', donut: 'sky', yakiniku: 'sun',
 };
 
@@ -19,7 +19,9 @@ const RULES = [
   [/ドーナツ/, 'donut'],
   [/ケーキ|シュー|タルト|パフェ|プディング|ガトー|シフォン|スイーツ/, 'cake'],
   [/パスタ|スパゲ|カルボナーラ/, 'pasta'],
-  [/焼きそば|ラーメン|らーめん|らぁ麺|そば|チョウミン|冷やし中華/, 'men'],
+  // 麺は、汁なし・うどん・汁あり（men）の3つに描き分ける
+  [/油そば|まぜそば|焼きそば|チョウミン/, 'abura'],
+  [/ラーメン|らーめん|らぁ麺|そば|冷やし中華/, 'men'],
   [/海鮮丼|まぐろ丼|鉄火丼/, 'kaisen'],
   [/寿司|鮨/, 'sushi'],
   [/丼/, 'don'],
@@ -52,7 +54,7 @@ export const toneOf = (dish) => DISH_TONE[dish] || 'sky';
 /** 料理の絵 → お店の種類（投稿で、食べたものから種類を決める） */
 export function styleOfFood(name) {
   const d = dishOfFood(name);
-  if (['men', 'udon', 'pasta'].includes(d)) return '麺';
+  if (['men', 'abura', 'udon', 'pasta'].includes(d)) return '麺';
   if (['don', 'kaisen'].includes(d)) return '丼';
   if (['teishoku', 'hamburg'].includes(d)) return '定食';
   if (['cafe', 'cake', 'pan', 'donut'].includes(d)) return 'カフェ';

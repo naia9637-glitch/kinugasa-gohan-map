@@ -42,6 +42,16 @@ export function pickListDialog({ lists, shopId }) {
   return frame(D.pickListTitle, body, foot);
 }
 
+/** 保存したお店から、リストに入れるものを選ぶ props: { list, shops } */
+export function fillListDialog({ list, shops }) {
+  const body = shops.length ? `<ul class="picklist">${shops.map((s) => {
+    const on = list.shopIds.includes(s.id);
+    return `<li><button type="button" role="checkbox" aria-checked="${on}" class="picklist__row" data-action="dialog-fill" data-id="${esc(s.id)}"><span class="picklist__name">${esc(s.name)}</span>
+      <span class="checkbox ${on ? 'is-on' : ''}" aria-hidden="true">${on ? icon('check', 'icon--sm') : ''}</span></button></li>`;
+  }).join('')}</ul>` : `<p class="dialog__text">${esc(D.fillNone)}</p>`;
+  return frame(D.fillTitle(list.name), body, `<button type="button" class="btn btn--primary btn--block" data-action="close-dialog">${esc(D.pickListDone)}</button>`);
+}
+
 export function pickShopDialog({ query, shops }) {
   const body = `<label class="field"><span class="sr-only">${esc(D.pickShopPlaceholder)}</span>
       <input class="field__input" type="search" id="dlg-shop-q" data-input="dialog-shop-q" value="${esc(query)}" placeholder="${esc(D.pickShopPlaceholder)}" autocomplete="off"></label>
@@ -76,6 +86,6 @@ export function photoDialog({ image, item, creditHtml }) {
 }
 
 /** ステッカーを大きく見る */
-export function stickerDialog({ name, how, artHtml }) {
-  return frame(name, `<div class="dialog__sticker">${artHtml}</div><p class="dialog__text">${esc(how)}</p>`, '');
+export function stickerDialog({ name, how, artHtml, got = '' }) {
+  return frame(name, `<div class="dialog__sticker">${artHtml}</div><p class="dialog__text">${got ? `<b>${esc(got)}</b><br>` : ''}${esc(how)}</p>`, '');
 }

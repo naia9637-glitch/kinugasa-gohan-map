@@ -47,16 +47,27 @@ export function fallbackTemplate({ reason, areaUrl }) {
   </div>`;
 }
 
-/** シート「少し」：件数だけ */
-export function peekTemplate({ count, open, walk, total }) {
-  const title = !total ? M.peekNoData : !count ? M.peekNone : M.nearby(count);
-  const sub = !total ? M.peekNoDataSub : !count ? M.peekNoneSub : M.nearbySub(open, walk);
-  return `<div class="peek">
+const undoBtn = (canUndo) => (canUndo ? `<button type="button" class="textbtn" data-action="relax-undo">${esc(STR.common.undo)}</button>` : '');
+
+/** シート「少し」：件数だけ。1軒なら店の名前、0軒なら、ゆるめる条件を1つ
+    props: { count, open, total, only（1軒のときのお店）, relax: { key, label, note } | null, canUndo } */
+export function peekTemplate({ count, open, total, only = null, relax = null, canUndo = false }) {
+  if (total && !count && relax) {
+    return `<div class="peek peek--none"><div class="peek__text"><p class="peek__title">${esc(relax.note || M.peekNone)}</p></div>
+      <button type="button" class="btn btn--sm btn--primary" data-action="relax" data-value="${esc(relax.key)}">${esc(relax.label)}</button></div>`;
+  }
+  if (only) {
+    return `<div class="peek ${canUndo ? 'peek--two' : ''}"><div class="peek__text"><p class="peek__title peek__title--name">${esc(only.name)}</p><p class="peek__sub">${esc(M.onlySub(only.walkMin))}</p></div>
+      <div class="peek__acts">${undoBtn(canUndo)}<button type="button" class="btn btn--sm" data-action="show-on-map" data-id="${esc(only.id)}">${esc(M.showOnMap)}</button></div></div>`;
+  }
+  const title = !total ? M.peekNoData : !count ? M.peekNone : M.nearby(count, open);
+  const sub = !total ? M.peekNoDataSub : !count ? M.peekNoneSub : M.nearbySub(count, open);
+  return `<div class="peek ${canUndo ? 'peek--two' : ''}">
     <div class="peek__text">
       <p class="peek__title">${esc(title)}</p>
       ${sub ? `<p class="peek__sub">${esc(sub)}</p>` : ''}
     </div>
-    <a class="btn btn--sm" href="#list">${esc(M.toList)}</a>
+    <div class="peek__acts">${undoBtn(canUndo)}<a class="btn btn--sm" href="#list">${esc(M.toList)}</a></div>
   </div>`;
 }
 
@@ -71,7 +82,7 @@ export function selectedTemplate({ shop, info, saved, fromHere }) {
 }
 
 /** シート「半分」「全部」：店の一覧 */
-export function listSheetTemplate({ count, sort, bodyHtml, fromHere }) {
+export function listSheetTemplate({ count, sort, bodyHtml, fromHere, canUndo = false }) {
   const next = sort === 'distance' ? 'price' : 'distance';
   return `<div class="sheetlist">
     <div class="sheetlist__head">
@@ -79,6 +90,7 @@ export function listSheetTemplate({ count, sort, bodyHtml, fromHere }) {
       ${count ? originButton(fromHere) : ''}
       <button type="button" class="textbtn" data-action="sort" data-sort="${next}" aria-label="${esc(`${M.sortLabel}：${M.sorts[sort]}`)}">${esc(M.sorts[sort])}${icon('chevron-down', 'icon--sm')}</button>
     </div>
+    ${undoBtn(canUndo)}
     ${bodyHtml}
   </div>`;
 }

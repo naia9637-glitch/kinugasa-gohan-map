@@ -12,6 +12,8 @@
 .sheet__handle::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: var(--c-line); }
 .sheet__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--gutter) var(--sp-6); touch-action: pan-y; overscroll-behavior: contain; }
 .sheet[data-state="peek"] .sheet__body { overflow: hidden; }
+/* 半分のときは、画面の下に隠れている分だけ余白を足す（いちばん下のお店まで見られるように） */
+.sheet[data-state="half"] .sheet__body { padding-bottom: calc(var(--sp-6) + var(--sheet-y, 0px)); }
 
 .peek, .sheetlist__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .peek__title, .sheetlist__title { font-size: var(--fs-xl); font-weight: 800; line-height: var(--lh-tight); }

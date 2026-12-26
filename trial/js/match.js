@@ -1,7 +1,7 @@
-// match.js — ホームの「4問で、今日の3軒」。質問と、お店の選び方。DOMは触らない。
+// match.js — ホームの「4問で3軒を比べる」。質問と、お店の選び方。DOMは触らない。
 //   元は班で考えた質問の案。似た質問をまとめ、お店のデータで答えられるものだけにしてある。
 //   質問を変えるときは、ここの QUESTIONS_TODAY と、js/strings.js の match を直す。
-import { openState } from './data.js';
+import { openState, arrival, goTier, payPrice, priceFit, serveUnsure } from './data.js';
 import { STR } from './strings.js';
 
 const Q = STR.match.questions;
@@ -26,7 +26,10 @@ function dayLuck(id, day) {
 }
 const SIZE = ['かるめ', 'ふつう', 'がっつり'];
 
-/** 1軒を見て、点数・合っているところ（why）・ちがうところ（but）を出す。書かれていないことは、理由にしない */
+/**
+ * 1軒を見て、点数・合っているところ（why）・ちがうところ（but）を出す。書かれていないことは、理由にしない。
+ * ok：予算の中で、着いてから食べる時間もある店。そうでない店は、3軒には混ぜない
+ */
 export function judge(shop, a, { now, day = '', lastRating = {} } = {}) {
   const why = [];
   const but = [];
@@ -50,28 +53,40 @@ export function judge(shop, a, { now, day = '', lastRating = {} } = {}) {
     if (fits) { score += 10; why.push(a.mood); } else { score -= 8; but.push('mood'); }
   }
 
-  const price = shop.picks[0]?.price ?? null;
-  const cost = price ?? shop.budget;
+  let ok = true;
+  let over = 0;
   if (a.budget !== 'any') {
     const max = Number(a.budget);
-    if (cost === null) { score -= 14; but.push('noPrice'); }
-    else if (cost <= max) { score += 4; why.push(price === null ? 'budgetGuess' : 'budget'); }
-    else { score -= 14 + Math.min(10, (cost - max) / 200); but.push('over'); }
+    const fit = priceFit(shop, max);
+    if (fit === 'in') { score += 4; why.push('budget'); } else ok = false;
+    if (fit === 'over') { over = payPrice(shop) - max; score -= 14 + Math.min(10, over / 200); but.push('over'); }
+    if (fit === 'unknown') { score -= shop.budget !== null && shop.budget <= max ? 8 : 16; but.push('noPrice'); }
   }
+  if (serveUnsure(shop, now)) { score -= 8; but.push('serve'); }
 
-  const state = openState(shop, now);
-  if (state === 'open') score += 6;
-  if (state === 'closed') score -= 18;
+  const { state } = arrival(shop, now);
+  if (state === 'ok') score += 6;
+  if (goTier(shop, now) > 0) {
+    ok = false;
+    score -= 18;
+    but.push(state === 'tight' ? 'tight' : openState(shop, now) === 'closed' && state !== 'closed' ? 'early' : 'closed');
+  }
+  if (state === 'unknown') { ok = false; score -= 10; but.push('hours'); }
   score += Math.max(0, 4 - shop.walkMin / 5) + dayLuck(shop.id, day);
   if (shop.walkMin > FAR_MIN) { score -= 9; but.push('far'); }
   if (lastRating[shop.id] === 'again') score += 2;
   if (lastRating[shop.id] === 'no') score -= 30;
-  return { shop, score, why, but };
+  return { shop, score, why, but, ok, over };
 }
 
-/** 合う順に全部。同じ種類の店が続かないように、少しだけ散らす */
+/** main：予算と時間の条件に合う店 ／ rest：予算を超える・値段が未確認・着くころ閉まっている店（見たい人だけが開く） */
 export function matchShops(shops, answers, ctx) {
-  const left = shops.map((s) => judge(s, answers, ctx)).sort((a, b) => b.score - a.score || a.shop.walkMin - b.shop.walkMin);
+  const all = shops.map((s) => judge(s, answers, ctx)).sort((a, b) => b.score - a.score || a.shop.walkMin - b.shop.walkMin);
+  return { main: spread(all.filter((x) => x.ok)), rest: spread(all.filter((x) => !x.ok)) };
+}
+
+/** 同じ種類の店が続かないように、少しだけ散らす */
+function spread(left) {
   const out = [];
   while (left.length) {
     const recent = out.slice(-(out.length % MATCH_SIZE || MATCH_SIZE)).map((x) => x.shop.genre);

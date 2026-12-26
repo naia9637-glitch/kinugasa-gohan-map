@@ -110,7 +110,7 @@ export function normalizeShop(s) {
     picks: (Array.isArray(s.picks) ? s.picks : [])
       .filter((p) => p && String(p.item || '').trim())
       .slice(0, 2)
-      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), note: String(p.note || '').trim(), image: String(p.image || '').trim(), credit: p.credit ? { ...p.credit, url: httpsUrl(p.credit.url) } : null })),
+      .map((p) => ({ item: String(p.item).trim(), price: num(p.price), studentPrice: num(p.studentPrice), studentNote: String(p.studentNote || '').trim(), note: String(p.note || '').trim(), image: String(p.image || '').trim(), credit: p.credit ? { ...p.credit, url: httpsUrl(p.credit.url) } : null })),
     distance: meters,
     walkMin: walkMinutes(meters),
   };
@@ -124,9 +124,26 @@ export function withOrigin(shops, origin) {
   });
 }
 
-/** ピンや一覧に出す値段：推しの1品目の値段、無ければ予算 */
+// ---------- 値段。「○○円以内」は、どの画面でもここの payPrice と priceFit で決める ----------
+/** 表示している一品に、学生が実際に払う額。学割の値段がわかっていれば学割、わからなければ null */
+export function payPrice(shop) {
+  const p = shop.picks[0];
+  return p?.studentPrice ?? p?.price ?? null;
+}
+/** 予算に入るか：'in'（入る）| 'over'（超える）| 'unknown'（値段が未確認） */
+export function priceFit(shop, max) {
+  const price = payPrice(shop);
+  if (price === null) return 'unknown';
+  return price <= max ? 'in' : 'over';
+}
+/** 餃子1皿・ケーキ1つなど、その一品だけでは食事の目安に足りない店 */
+export function isSideDish(shop) {
+  const price = payPrice(shop);
+  return price !== null && shop.budget !== null && shop.budget > (shop.picks[0].price ?? price) * 1.2;
+}
+/** ピンや並べ替えに使う値段：払う額。未確認なら、お店の目安 */
 export function shopPrice(shop) {
-  return shop.picks[0]?.price ?? shop.budget ?? null;
+  return payPrice(shop) ?? shop.budget ?? null;
 }
 
 /** 2点間の直線距離（m） */
@@ -202,7 +219,7 @@ const hhmm = (min) => `${Math.floor((min % 1440) / 60)}:${String(min % 60).padSt
 
 /**
  * 営業の状態をくわしく返す。
- * { state: 'open'|'closed'|'unknown', until: '15:00'（営業中の終わり）, next: '17:00'（今日このあと開く時刻） }
+ * { state: 'open'|'closed'|'unknown', until: '15:00'（営業中の終わり）, left: 閉まるまでの分, next: '17:00'（今日このあと開く時刻） }
  * openHours が無い店・その曜日が書かれていない店は 'unknown'
  */
 export function openInfo(shop, now = new Date()) {
@@ -215,11 +232,11 @@ export function openInfo(shop, now = new Date()) {
 
   if (todayRanges.some((r) => r[0] === 0 && r[1] >= 1440)) return { state: 'open', allDay: true };
   for (const r of todayRanges) {
-    if (minutes >= r[0] && minutes < r[1]) return { state: 'open', until: hhmm(r[1]), soon: r[1] - minutes <= CLOSING_SOON_MIN };
+    if (minutes >= r[0] && minutes < r[1]) return { state: 'open', until: hhmm(r[1]), left: r[1] - minutes, soon: r[1] - minutes <= CLOSING_SOON_MIN };
   }
   // 前の日から日付をまたいで続いている営業
   for (const r of (Array.isArray(yesterday) ? yesterday : []).map(toRange).filter(Boolean)) {
-    if (r[1] > 1440 && minutes + 1440 < r[1]) return { state: 'open', until: hhmm(r[1]), soon: r[1] - minutes - 1440 <= CLOSING_SOON_MIN };
+    if (r[1] > 1440 && minutes + 1440 < r[1]) return { state: 'open', until: hhmm(r[1]), left: r[1] - minutes - 1440, soon: r[1] - minutes - 1440 <= CLOSING_SOON_MIN };
   }
   if (!Array.isArray(today)) return { state: 'unknown' };
   const later = todayRanges.filter((r) => r[0] > minutes).sort((a, b) => a[0] - b[0])[0];
@@ -229,6 +246,33 @@ export function openInfo(shop, now = new Date()) {
 /** 'open' | 'closed' | 'unknown' */
 export function openState(shop, now = new Date()) {
   return openInfo(shop, now).state;
+}
+
+/** 日本時間の「12:52」 */
+export const clock = (date) => hhmm(jst(date).minutes);
+
+const EAT_MIN = 15; // 着いてから食べるのに、少なくともほしい分数
+/**
+ * 今から歩いて着いたときの様子。
+ * state：'ok'（食べる時間がある）| 'tight'（着いても閉店が近い）| 'closed'（閉まっている）| 'unknown'
+ */
+export function arrival(shop, now = new Date(), eat = EAT_MIN) {
+  const at = new Date(now.getTime() + shop.walkMin * 60000);
+  const i = openInfo(shop, at);
+  const state = i.state !== 'open' ? i.state : (i.allDay || i.left >= eat ? 'ok' : 'tight');
+  return { state, at: clock(at), left: i.allDay ? Infinity : i.left ?? 0 };
+}
+/** すすめる順の段：0 今から行って食べられる ／ 1 閉店が近い・まだ開いていない ／ 2 着くころ閉まっている */
+export function goTier(shop, now = new Date()) {
+  const { state } = arrival(shop, now);
+  if (state === 'closed') return 2;
+  return state === 'tight' || openInfo(shop, now).state === 'closed' ? 1 : 0;
+}
+/** 朝だけ・昼だけらしい料理名で、今がその時間でないとき（店は開いていても、出ているかは未確認） */
+export function serveUnsure(shop, now = new Date()) {
+  const item = shop.picks[0]?.item || '';
+  const { hour } = jst(now);
+  return (/モーニング/.test(item) && (hour < 5 || hour >= 11)) || (/ランチ/.test(item) && (hour < 10 || hour >= 15));
 }
 
 // ---------- 検索・絞り込み・並べ替え ----------

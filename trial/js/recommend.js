@@ -1,7 +1,7 @@
 // recommend.js — 「今日のおすすめ」の点数。DOMは触らない。
 // 点数の重みは、この WEIGHTS の1か所だけで変える。
 
-import { openState, shopPrice } from './data.js';
+import { openState, priceFit, goTier } from './data.js';
 
 export const WEIGHTS = {
   moodAppetite: 40,   // 気分のチップ（がっつり／かるめ）に合う
@@ -17,6 +17,7 @@ export const WEIGHTS = {
   notForMe: -40,      // 行った記録が「合わなかった」
   prefPerPoint: 1.2,  // 「どっち派？」で育った好み（1点あたり）
   yesterday: -8,      // 前の日の「今日のいちばん」と同じ店
+  sameStyle: -6,      // この3日に食べたのと同じ種類
 };
 
 function moodAppetiteMatch(shop, appetite) {
@@ -33,7 +34,7 @@ function moodStyleMatch(shop, style) {
 /**
  * 1軒の点数。
  * ctx: { now, mood: { appetite, style }, profile: { code, budgetMax }, prefs: { GA, BT, SW, CR },
- *        lastRating: { 店id: 'again'|'ok'|'no' }, yesterdayId }
+ *        lastRating: { 店id: 'again'|'ok'|'no' }, yesterdayId, recentStyles: [この3日に食べた種類], confirmed: (shop) => 人数の条件が確認できているか }
  */
 export function scoreShop(shop, ctx) {
   const W = WEIGHTS;
@@ -49,8 +50,8 @@ export function scoreShop(shop, ctx) {
   }
 
   const max = ctx.profile?.budgetMax;
-  const price = shop.budget ?? shopPrice(shop);
-  if (max && price !== null && price > max) score += W.overBudget;
+  const fit = max ? priceFit(shop, max) : 'in';
+  if (fit === 'over' || (fit === 'unknown' && shop.budget !== null && shop.budget > max)) score += W.overBudget;
 
   if (openState(shop, ctx.now) === 'open') score += W.open;
 
@@ -69,14 +70,15 @@ export function scoreShop(shop, ctx) {
   if (shop.solo === true) score += W.prefPerPoint * 0.5 * (p.SW || 0);
 
   if (ctx.yesterdayId && shop.id === ctx.yesterdayId) score += W.yesterday;
+  if (ctx.recentStyles?.includes(shop.style)) score += W.sameStyle;
   return score;
 }
 
-/** 点数の高い順。閉まっている店はいつも下に回す */
+/** 点数の高い順。着いて食べる時間がない店・閉まっている店は下に回し、人数を選んだら確認できた店を先にする */
 export function rankShops(shops, ctx) {
   return shops
-    .map((shop) => ({ shop, score: scoreShop(shop, ctx), closed: openState(shop, ctx.now) === 'closed' }))
-    .sort((a, b) => (a.closed - b.closed) || (b.score - a.score) || (a.shop.distance - b.shop.distance))
+    .map((shop) => ({ shop, score: scoreShop(shop, ctx), tier: goTier(shop, ctx.now), sure: ctx.confirmed?.(shop) ? 0 : 1 }))
+    .sort((a, b) => (a.tier - b.tier) || (a.sure - b.sure) || (b.score - a.score) || (a.shop.distance - b.shop.distance))
     .map((x) => x.shop);
 }
 

@@ -8,11 +8,10 @@ const S = STR.saved;
 
 function lists({ lists: all, current }) {
   return `<div class="lists">
-    ${all.map((l) => {
+    ${all.length ? `<button type="button" class="chip ${current ? '' : 'is-on'}" aria-pressed="${!current}" data-action="saved-list" data-id="">${esc(S.allShops)}</button>` : ''}${all.map((l) => {
       const on = current === l.id;
       return `<button type="button" class="chip listtile ${on ? 'is-on' : ''}" aria-pressed="${on}" data-action="saved-list" data-id="${esc(l.id)}"><i class="mark mark--${listTone(l.group)}"></i>${esc(l.name)} ${l.shopIds.length}</button>`;
     }).join('')}
-    <button type="button" class="chip listtile--new" data-action="new-list">${icon('plus', 'icon--sm')}${esc(S.makeList)}</button>
   </div>`;
 }
 
@@ -25,11 +24,14 @@ function visitRow({ visit, shop }) {
 }
 
 const SORTS = ['added', 'distance', 'price'];
-/** 並べ替え・営業中のみ・抽選・地図・友達と決める */
-function tools({ sort, openOnly, count }) {
+const SORT_FROM = 3; // この軒数から、並べ替えと「営業中」を出す
+/** 道具は、使える軒数になってから出す。1軒：地図とリンク ／ 2軒から：抽選と、友達と決める ／ 3軒から：並べ替え */
+function tools({ sort, openOnly, count, total }) {
+  const next = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
+  const map = `<button type="button" class="btn btn--sm sp" data-action="saved-map">${icon('pin', 'icon--sm')}${esc(S.onMap)}</button>`;
   return `<div class="savedtools">
-    <div class="lists">${SORTS.map((k) => `<button type="button" class="chip ${sort === k ? 'is-on' : ''}" aria-pressed="${sort === k}" data-action="saved-sort" data-value="${k}">${esc(S.order[k])}</button>`).join('')}<button type="button" class="chip ${openOnly ? 'is-on' : ''}" aria-pressed="${openOnly}" data-action="saved-open">${esc(S.openOnly)}</button></div>
-    <div class="savedtools__acts"><button type="button" class="btn btn--sm" data-action="saved-lottery" ${count > 1 ? '' : 'disabled'}>${icon('dice', 'icon--sm')}${esc(S.lottery)}</button><button type="button" class="btn btn--sm sp" data-action="saved-map">${icon('pin', 'icon--sm')}${esc(S.onMap)}</button><a class="btn btn--sm" href="#decide">${icon('friends', 'icon--sm')}${esc(STR.decide.entry)}</a></div>
+    <div class="savedtools__acts">${total > 1 ? `${count > 1 ? `<button type="button" class="btn btn--sm" data-action="saved-lottery">${icon('dice', 'icon--sm')}${esc(S.lottery)}</button>` : ''}<a class="btn btn--sm" href="#decide">${icon('friends', 'icon--sm')}${esc(STR.decide.entry)}</a>${map}` : `${map}<button type="button" class="btn btn--sm" data-action="decide-share">${icon('share', 'icon--sm')}${esc(S.share)}</button>`}</div>
+    ${total >= SORT_FROM ? `<div class="savedtools__sort"><button type="button" class="chip ${openOnly ? 'is-on' : ''}" aria-pressed="${openOnly}" data-action="saved-open">${esc(S.openOnly)}</button><button type="button" class="textbtn" data-action="saved-sort" data-value="${next}" aria-label="${esc(`${S.sortLabel}：${S.order[sort]}`)}">${esc(S.order[sort])}${icon('chevron-down', 'icon--sm')}</button></div>` : ''}
   </div>`;
 }
 
@@ -37,7 +39,8 @@ function tools({ sort, openOnly, count }) {
 export function savedTemplate({ tab, wantCount, wentCount, lists: all, currentList, items, visits, emptyHtml, warning, sort, openOnly }) {
   const tabBtn = (id, label, n) => `<button type="button" role="tab" class="${tab === id ? 'is-on' : ''}" aria-selected="${tab === id}" data-action="saved-tab" data-tab="${id}">${esc(label)} ${n}</button>`;
   const body = tab === 'want'
-    ? `${wantCount || all.length ? lists({ lists: all, current: currentList }) : ''}${wantCount ? tools({ sort, openOnly, count: items.length }) : ''}${items.length ? shopRows(items) : emptyHtml}`
+    ? `${all.length ? lists({ lists: all, current: currentList }) : ''}${wantCount && (items.length || !currentList || openOnly) ? tools({ sort, openOnly, count: items.length, total: wantCount }) : ''}${items.length ? shopRows(items) : emptyHtml}
+      ${wantCount || all.length ? `<div class="saved__more">${currentList ? `<button type="button" class="link" data-action="list-fill" data-id="${esc(currentList)}">${icon('check', 'icon--sm')}${esc(S.fill)}</button>` : ''}<button type="button" class="link" data-action="new-list">${icon('plus', 'icon--sm')}${esc(S.makeList)}</button></div>` : ''}`
     : (visits.length ? `<ul class="rows">${visits.map(visitRow).join('')}</ul>` : emptyHtml);
   return `<div class="page saved">
     <h1 class="sr-only">${esc(S.title)}</h1>

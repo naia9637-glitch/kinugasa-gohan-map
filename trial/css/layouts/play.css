@@ -12,15 +12,15 @@
 .f-reggae { font-family: "Reggae One", var(--font-sans); font-weight: 400; }
 
 /* 空き時間 */
-.time__free { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); padding: var(--sp-2) 0; }
+.time__free { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-5); padding: var(--sp-2) 0; }
 .time__free p { min-width: 132px; font-size: var(--fs-xl); font-weight: 800; text-align: center; }
 .time__free p b { margin-right: 2px; font-size: 76px; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .time__big { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--c-fill); font-size: 24px; font-weight: 800; }
 .time__big:active, .stepper__btn:active { scale: 0.92; }
-.time__quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.time__quick .chip { justify-content: center; padding: 0; }
-.timebar { display: flex; gap: 3px; height: 62px; margin-top: var(--sp-2); }
-.timebar__seg { display: grid; place-content: center; flex: var(--w) 1 0; min-width: 40px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.3; text-align: center; }
+.time__quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.time__quick .chip { flex: 1 1 0; justify-content: center; min-width: max-content; padding: 0 6px; }
+.timebar { display: flex; gap: 3px; min-height: 62px; overflow: hidden; margin-top: var(--sp-2); }
+.timebar__seg { display: grid; place-content: center; flex: var(--w) 1 0; min-width: 0; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.3; text-align: center; }
 .timebar__seg b { font-size: 18px; }
 .timebar__seg--walk { background: var(--c-sky); }
 .timebar__seg--wait { background: var(--c-pink); }
@@ -33,16 +33,15 @@
 .stepper small { font-size: var(--fs-sm); }
 .stepper__btn { width: 44px; height: 44px; border-radius: 50%; background: var(--c-fill); font-size: 18px; font-weight: 800; }
 .time__go { display: grid; gap: var(--sp-2); }
-.pick__plan { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 14px; font-weight: 700; }
 
 /* 保存の道具 */
-.savedtools { display: grid; gap: var(--sp-2); }
+.savedtools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
 .savedtools .chip { min-height: 44px; padding: 0 14px; font-size: 13px; }
 .savedtools__acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .savedtools__acts .btn { gap: 5px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 
 /* 友達と決める */
-.decide__list { display: grid; gap: var(--sp-2); }
+.decide__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
 .decide__row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border-radius: 20px; background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-line); text-align: left; }
 .decide__row.is-on { box-shadow: inset 0 0 0 2px var(--c-ink); }
 .decide__row:active { scale: 0.98; }
@@ -96,9 +95,9 @@
 .board .is-fresh { animation: seal-stamp 460ms calc(200ms + var(--i) * 70ms) var(--ease-out) backwards; }
 .board--none { padding: 54px var(--gutter); }
 .board .board__text { width: auto; max-width: 280px; margin: 0; rotate: none; color: var(--c-bg); font-weight: 700; line-height: 1.8; text-align: center; text-wrap: balance; word-break: auto-phrase; }
-.todo li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
-.todo li > span { display: grid; gap: 1px; line-height: 1.5; }
-.todo li > span > span { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+.todo button { width: 100%; text-align: left; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.todo button > span { display: grid; gap: 1px; line-height: 1.5; }
+.todo button > span > span { color: var(--c-ink-sub); font-size: var(--fs-sm); }
 .todo small { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .todo i { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: var(--c-line); }
 .todo u { display: block; width: var(--w); height: 100%; border-radius: 3px; background: var(--c-ink); }
@@ -108,37 +107,61 @@
 .board li:has([data-id="far"]) { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .board .is-fresh, .vote__seal, .is-enter .vote__seal { animation: none; } }
 
-/* 4問で、今日の3軒 */
-.ask__match { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 var(--gutter); background: var(--c-sky); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
-.ask__match:active { background: color-mix(in srgb, var(--c-sky) 82%, #000); }
+.todo button:active { background: var(--c-fill); }
+.stickers__side { display: grid; gap: var(--sp-3); align-content: start; }
+.stickers__side .progress__rate { padding: 0; }
+
+/* 空き時間：0軒のとき、条件を1つだけ変えた結果 */
+.rescue { display: grid; gap: var(--sp-2); }
+.rescue__title { font-size: var(--fs-lg); }
+.rescue > p, .rescue__none { color: var(--c-ink-sub); font-size: var(--fs-sm); }
+
+/* 保存：並べ替えは1つのボタンに。リストは一覧の下 */
+.savedtools__sort { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.saved__more { display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); }
+
+/* わたし：まだ1軒も記録がないとき */
+.me__first { display: grid; gap: var(--sp-2); padding: var(--sp-5) var(--gutter) var(--sp-4); }
+.me__first h2 { font-size: var(--fs-xl); }
+.me__first p { color: var(--c-ink-sub); font-size: 15px; line-height: 1.7; }
+.me__first .btn { margin-top: var(--sp-1); }
+
+/* 4問で3軒を比べる */
 .quiz--today { height: 100%; min-height: 430px; }
 .quiz--today h1 { padding-top: 0; }
 /* 絵は、上の線と質問のあいだの余った高さに合わせる（文字と重ならない） */
 .quiz--today .quiz__dish { position: relative; top: auto; right: auto; flex: 1 1 0; width: 100%; min-height: 0; max-height: 440px; margin: var(--sp-3) 0; translate: 20% 0; overflow: visible; }
 .quiz__opts--four { grid-template-columns: 1fr 1fr; }
 .quiz__opts--four button { padding: 0 var(--sp-3); text-align: center; }
+.quiz--today .quiz__carried { flex: none; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--c-bg); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
 .match .page__title { min-width: 0; font-size: clamp(18px, 5.6vw, 21px); line-height: 1.35; white-space: normal; word-break: auto-phrase; outline: none; }
 .match__answers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .match__answers span { padding: 4px 12px; border-radius: 99px; background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; }
 .match__answers .link { min-height: var(--tap); margin-left: auto; padding: 0 var(--sp-1); font-size: var(--fs-sm); }
+.match__common { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: calc(var(--sp-2) * -1); font-size: 14px; line-height: 1.7; }
 .match__list { display: grid; gap: var(--sp-3); }
-.match__card { position: relative; overflow: hidden; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--c-line); }
-.match__link { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 64px var(--sp-2) var(--sp-3); }
-.match__card--first .match__link { display: block; padding: 0; }
-.match__card--first .match__text { padding: var(--sp-3) 72px var(--sp-1) var(--sp-3); }
-.match__art { height: 168px; }
-.match__art .dish { top: 62%; width: 270px; }
-.match__text { display: grid; flex: 1; min-width: 0; line-height: 1.5; }
-.match__name { font-size: 17px; font-weight: 800; line-height: 1.35; word-break: auto-phrase; }
-.match__card--first .match__name { font-size: 22px; }
+/* 3軒とも同じ大きさ。左に料理の色、右に、料理・値段・徒歩・営業を同じ順番で */
+.match__card { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-content: start; overflow: hidden; min-height: 132px; padding: var(--sp-3) var(--sp-3) var(--sp-3) 0; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--c-line); }
+.match__card > * { grid-column: 2; }
+.match__link { display: block; }
+.match__link::after { content: ""; position: absolute; inset: 0; border-radius: 24px; }
+.match__link:focus-visible { outline: none; }
+.match__link:focus-visible::after { outline: 3px solid var(--c-user); outline-offset: -3px; }
+.match__art { position: absolute; inset: 0 auto 0 0; width: 92px; height: auto; }
+.match__art .dish { width: 128px; }
+.match__art .art__ref { left: 0; right: 0; bottom: 0; padding: 1px 0; border-radius: 0; font-size: 10px; text-align: center; letter-spacing: -0.04em; }
+.match__text { display: grid; min-width: 0; padding-right: 52px; line-height: 1.5; }
+.match__name { font-size: 17px; font-weight: 800; line-height: 1.35; word-break: auto-phrase; overflow-wrap: anywhere; }
 .match__food { font-size: 14px; }
-.match__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; }
-.match__save { position: absolute; right: var(--sp-2); top: var(--sp-3); }
-.match__card--first .match__save { top: 180px; }
-.match__why { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--sp-1) var(--sp-3) var(--sp-3); }
-.match__why li { display: flex; align-items: center; gap: 3px; padding: 3px 10px 3px 7px; border-radius: 99px; background: var(--c-fill); font-size: 13px; font-weight: 700; }
+.match__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--c-ink-sub); font-size: 14px; }
+.match__meta .cost { color: var(--c-ink); font-size: 18px; font-weight: 800; }
+.match__save { position: absolute; right: 2px; top: var(--sp-2); z-index: 1; }
+.match__why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.match__why li { display: flex; align-items: center; gap: 3px; padding: 3px 10px 3px 7px; border-radius: 12px; background: var(--c-fill); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.match__why li .icon { flex: none; }
 .match__why .is-but { padding: 3px 10px; background: none; box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-ink-sub); font-weight: 400; }
 .match__foot { display: grid; gap: var(--sp-2); }
+.match__foot .link { justify-self: center; }
 @media (max-width: 349px) {
   .quiz--today h1 { font-size: 27px; }
 }

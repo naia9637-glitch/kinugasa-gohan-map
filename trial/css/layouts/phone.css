@@ -27,16 +27,17 @@
 .btn { min-height: 52px; font-weight: 700; }
 .btn--sm { min-height: 44px; }
 .textbtn, .originbtn { min-height: 44px; font-weight: 700; }
-.field__input, .segment__opt { box-shadow: inset 0 0 0 1px var(--c-line); }
+.segment__opt { box-shadow: inset 0 0 0 1px var(--c-line); }
+.field__input { box-shadow: inset 0 0 0 1px var(--c-edge); } /* 入力する場所の枠は、白の上で3:1以上 */
 .tabbar { border-top: 1px solid var(--c-line); }
-.tabbar__tab { gap: 4px; }
+.tabbar__tab { gap: 4px; font-size: 12px; }
 .tabbar__tab .icon { width: 24px; height: 24px; }
 .bell .icon { width: 24px; height: 24px; }
 .iconbtn .icon { width: 24px; height: 24px; }
 .originbtn__swap { opacity: 0.6; }
 
 /* 営業の状態・値段 */
-.status { display: inline-flex; font-size: 14px; white-space: nowrap; }
+.status { display: inline-flex; flex-wrap: wrap; font-size: 15px; white-space: nowrap; }
 .status b { font-weight: 700; }
 .status span { color: var(--c-ink-sub); }
 .status--open b { color: var(--c-open); }
@@ -48,13 +49,12 @@
 .cost--none { font-size: 16px; }
 
 /* ---- 01〜04 料理の候補 ---- */
-.pick { position: relative; min-height: 100%; }
 .pick__dish { font-size: clamp(24px, 6.9vw, 28px); line-height: 1.25; }
 .pick__shop { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; margin-top: 2px; font-size: 16px; line-height: 1.5; }
 .pick__shop b { font-weight: 700; }
 .pick__more { display: inline-flex; align-items: center; gap: 1px; color: var(--c-ink-sub); font-size: 14px; }
 .pick__more .icon { width: 15px; height: 15px; }
-.pick__line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; color: var(--c-ink-sub); font-size: 14px; line-height: 1.6; }
+.pick__line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; color: var(--c-ink-sub); font-size: 15px; line-height: 1.6; }
 .pick__line > span { white-space: nowrap; }
 .pick__main > .pick__line:first-of-type, .pick__shop + .pick__line { margin-top: 6px; }
 .pick__say { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
@@ -65,7 +65,6 @@
 .picks__tools p > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .pick__count { flex: none; }
 .pick__count { color: var(--c-ink-sub); font-weight: 700; font-variant-numeric: tabular-nums; }
-.pick__nav { position: relative; z-index: 2; height: 0; }
 .pick__steps { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
 .navbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--c-bg); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .navbtn:active { scale: 0.95; }
@@ -73,11 +72,11 @@
 .navbtn--left { position: absolute; left: 12px; bottom: 12px; }
 
 /* ---- 05 ホーム ---- */
-.ask__head { min-height: 64px; }
+.ask__head { min-height: 62px; }
 .ask__head h1 { font-size: 22px; }
 .toggle button { min-height: 44px; font-weight: 700; }
 .food__name { font-size: 28px; }
-.food .dish { width: 93%; right: -13%; transition: scale 150ms ease-out; }
+.food .dish { width: 93%; width: min(93%, calc(114cqh - 54px)); right: -13%; transition: scale 150ms ease-out; }
 .food:active .dish { rotate: none; scale: 1.05; }
 .ask__any { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; font-size: 16px; }
 .ask__any .icon { width: 22px; height: 22px; }
@@ -88,7 +87,7 @@
   .picks__tools .originbtn { padding: 0 9px; font-size: 13px; }
   .picks__tools p { padding: 0 11px; font-size: 13px; }
 }
-@media (min-width: 430px) { .food .dish { width: 100%; right: -14%; } }
+@media (min-width: 430px) { .food .dish { width: min(100%, calc(114cqh - 56px)); right: -14%; } }
 
 /* ---- 06 マップの上 ---- */
 .mapbar { padding: 0 12px; }
@@ -108,6 +107,7 @@
 
 /* ---- 07 ピンと、選んだお店のカード ---- */
 .mapview[data-card="1"] { --sheet-peek: 178px; }
+.mapview[data-card="2"] { --sheet-peek: 158px; }
 .mapview__controls { display: grid; gap: 8px; right: 12px; }
 .fab { width: 48px; height: 48px; }
 .fab > span:not(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -163,3 +163,13 @@
 .ask__foot { display: grid; grid-template-columns: 1fr 1fr; flex: none; background: var(--c-cta); }
 .ask__time { box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
 @media (max-width: 349px) { .ask__any { gap: 5px; font-size: 14px; } }
+
+/* ---- 18 マップの下：お店の名前や、ゆるめる条件 ---- */
+.peek__text { min-width: 0; }
+.peek__title--name { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.peek .btn, .peek .textbtn { flex: none; }
+.peek--none .peek__title { font-size: 16px; }
+.peek__acts { display: flex; flex: none; gap: 6px; }
+.peek--none, .peek--two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.peek--none .btn { width: 100%; }
+.post__lead { padding: 12px 14px; border-radius: 14px; background: var(--c-fill); font-size: 15px; line-height: 1.7; }

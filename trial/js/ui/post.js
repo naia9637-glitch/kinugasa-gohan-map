@@ -83,6 +83,7 @@ function mineList(posts) {
 export function postTemplate({ draft, shop, photo, photoBusy, suggest, errors = [], posts }) {
   return `<div class="page page--post post">
     <h1 class="page__title">${esc(P.title)}</h1>
+    <p class="post__lead">${esc(P.lead)}</p>
     <div class="post__form">
       ${shopField(draft, shop, suggest, errors)}
       ${itemField(draft, shop, errors)}
@@ -103,9 +104,10 @@ export function postDoneTemplate({ post, shopHref, json }) {
   return `<div class="page page--post post post--done">
     <div class="post__card"><div class="art tone--${toneOf(dish)}">${post.photo ? `<img class="art__photo" src="${esc(post.photo)}" alt="${esc(post.item)}">` : dishSvg(dish)}</div>
       <h1>${esc(P.done)}</h1>
+      <p>${esc(P.doneSub)}</p>
       <p><b>${esc(post.item)}</b>${post.price !== null ? ` ${esc(STR.yen(post.price))}` : ''}<br>${esc(post.name)}<br><small>${esc(post.by)}</small></p></div>
-    <button type="button" class="btn btn--primary btn--block" data-action="post-share" data-id="${esc(post.id)}">${icon('share')}${esc(P.sendImage)}</button>
     <p class="field__note">${esc(P.doneNote)}</p>
+    <button type="button" class="btn btn--primary btn--block" data-action="post-share" data-id="${esc(post.id)}">${icon('share')}${esc(P.sendImage)}</button>
     <div class="post__next">${shopHref ? `<a class="btn" href="${esc(shopHref)}">${esc(P.seeShop)}</a>` : ''}<button type="button" class="btn" data-action="post-again">${esc(P.again)}</button></div>
     <details class="post__raw"><summary>${esc(P.raw)}</summary><pre class="post__json" tabindex="0">${esc(json)}</pre><button type="button" class="btn btn--sm" data-action="post-copy" data-id="${esc(post.id)}">${esc(P.copy)}</button></details>
   </div>`;

@@ -312,6 +312,14 @@ export function focus(position, zoom, dy = 0) {
   if (zoom) map.setZoom(zoom);
 }
 
+/** 何軒かが全部入るように、地図を合わせる */
+export function fit(shops, bottom = 0) {
+  if (!map?.fitBounds || !shops.length) return;
+  const lat = shops.map((s) => s.lat);
+  const lng = shops.map((s) => s.lng);
+  map.fitBounds({ north: Math.max(...lat), south: Math.min(...lat), east: Math.max(...lng), west: Math.min(...lng) }, { top: 130, right: 60, bottom: bottom + 40, left: 60 });
+}
+
 /** 今いる所を調べて返す。地図があれば丸を置く（move: 地図をそこへ動かす） */
 export function showUserLocation({ move = true } = {}) {
   return new Promise((resolve, reject) => {

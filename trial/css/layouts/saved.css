@@ -1,6 +1,6 @@
 /* saved.css — 保存 */
 .saved { padding-top: env(safe-area-inset-top); }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(var(--gutter) * -1); }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 calc(var(--gutter) * -1); }
 .tabs button { min-height: 56px; border-bottom: 3px solid var(--c-fill); font-weight: 800; color: var(--c-ink-sub); }
 .tabs button.is-on { border-bottom: 3px solid var(--c-ink); color: var(--c-ink); font-weight: 700; }
 .lists { display: flex; gap: var(--sp-2); overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scrollbar-width: none; }

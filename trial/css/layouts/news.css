@@ -40,7 +40,7 @@
 .newsone__next { margin-top: var(--sp-2); }
 
 /* きまりのページ */
-.news__head h1 { font-size: clamp(24px, 7.6vw, 30px); white-space: nowrap; }
+.news__head h1 { min-width: 0; font-size: clamp(24px, 7.6vw, 30px); word-break: auto-phrase; overflow-wrap: anywhere; }
 .doc { gap: var(--sp-5); padding-bottom: var(--sp-8); line-height: 1.8; }
 .doc__lead { line-height: 1.85; }
 .doc section h2 { margin-bottom: var(--sp-1); font-size: var(--fs-lg); }

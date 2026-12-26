@@ -1,5 +1,5 @@
 // timeplan.js — 空き時間と予算から探す。DOMは触らない。
-import { openInfo } from './data.js';
+import { openInfo, clock, priceFit } from './data.js';
 
 export const TIME_DEFAULT = { free: 45, wait: 5, eat: 15, spare: 5, budget: 0 };
 export const TIME_LIMITS = { free: [15, 180, 5], wait: [0, 60, 5], eat: [5, 90, 5], spare: [0, 30, 5] };
@@ -13,10 +13,16 @@ export function cleanTime(saved) {
   return out;
 }
 
-/** 往復の徒歩＋待ち時間＋食事＋余裕 */
+/** 往復の徒歩＋待ち時間＋食事＋余裕。left は、それを引いて残る分 */
 export function timeCost(shop, t) {
   const total = shop.walkMin * 2 + t.wait + t.eat + t.spare;
   return { total, left: t.free - total };
+}
+
+/** 大学に戻る時刻と、次の授業までの分（予備の時間も入れて数える）。roomy：予備とは別に5分以上残る */
+export function timeBack(shop, t, now = new Date()) {
+  const { total, left } = timeCost(shop, t);
+  return { at: clock(new Date(now.getTime() + (total - t.spare) * 60000)), rest: left + t.spare, roomy: left >= 5 };
 }
 
 /** 着いたときから食べ終わるまで開いているか。営業時間がわからない店は入れない */
@@ -29,5 +35,19 @@ function openThrough(shop, t, now) {
 export function timeShops(shops, t, now = new Date()) {
   return shops
     .filter((s) => timeCost(s, t).left >= 0 && openThrough(s, t, now))
-    .filter((s) => !t.budget || (s.picks[0]?.price != null && s.picks[0].price <= t.budget));
+    .filter((s) => !t.budget || priceFit(s, t.budget) === 'in');
+}
+
+/** 0軒のとき：条件を1つだけ変えると何軒になるか（予算だけ・時間だけ） */
+export function timeRescue(shops, t, now = new Date()) {
+  const count = (patch) => timeShops(shops, { ...t, ...patch }, now).length;
+  const out = [];
+  const budgets = t.budget ? [500, 800, 1000, 0].filter((b) => !b || b > t.budget) : [];
+  const b = budgets.find((v) => count({ budget: v }));
+  if (b !== undefined) out.push({ patch: { budget: b }, n: count({ budget: b }) });
+  for (let free = t.free + 5; free <= Math.min(TIME_LIMITS.free[1], t.free + 45); free += 5) {
+    const n = count({ free });
+    if (n) { out.push({ patch: { free }, n }); break; }
+  }
+  return out;
 }

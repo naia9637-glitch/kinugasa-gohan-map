@@ -107,7 +107,7 @@ export function initStorage() {
 export function resetAll() {
   Object.values(STORAGE_KEYS).forEach((k) => { try { window.localStorage.removeItem(k); } catch { /* 使えない端末 */ } });
   Object.assign(state, {
-    saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: {}, postDraft: {}, posts: [], photo: '',
+    saved: [], lists: [], visits: [], profile: null, prefs: { GA: 0, BT: 0, SW: 0, CR: 0 }, meta: { newsRead: state.news.map((n) => n.id) }, postDraft: {}, posts: [], photo: '',
     filters: {}, ask: {}, deck: [], welcome: { step: 0, answers: {} }, compare: null, visitDraft: null,
     savedList: '', savedTab: 'want', dialog: null, visitPrompt: null,
   });
@@ -129,7 +129,12 @@ export function unreadNews() {
   const read = Array.isArray(state.meta.newsRead) ? state.meta.newsRead : [];
   return state.news.filter((n) => !read.includes(n.id)).map((n) => n.id);
 }
-export function setNews(news) { state.news = news; emit('news'); }
+/** はじめて開いた人には、前からあるお知らせを「新しい」と数えない（赤い印は、そのあとに増えた分だけ） */
+export function setNews(news) {
+  state.news = news;
+  if (news.length && !Array.isArray(state.meta.newsRead)) setMeta({ newsRead: news.map((n) => n.id) }, { silent: true });
+  emit('news');
+}
 /** お知らせの画面を開いたとき：全部読んだことにする（新しかった物の印は、開いている間だけ残す） */
 export function openNews(id = '') {
   // 1件のページから一覧に戻ったときは、新しい印をそのまま残す
@@ -172,6 +177,8 @@ export function toggleSaved(id) {
   emit('saved');
   return isSaved(id);
 }
+/** 保存をやめたのを元に戻す（入っていたリストと、並び順も） */
+export function restoreSaved({ saved, lists }) { state.saved = saved; state.lists = lists; write('saved'); write('lists'); emit('saved'); }
 export function setSavedTab(tab) { state.savedTab = tab; emit('saved'); }
 export function setSavedList(id) { state.savedList = state.savedList === id ? '' : id; emit('saved'); }
 

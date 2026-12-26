@@ -18,6 +18,33 @@ export const STICKERS = [
   { id: 'master', name: '御朱印', how: 'ちがう店に30軒行く', goal: 30, count: (x) => x.unique },
 ];
 
+/** まだ持っていないステッカーを押したときに出すお店（まだ行っていない店。again だけは、1回行った店） */
+export function stickerShops(id, shops, visits) {
+  const been = new Set(visits.map((v) => v.shopId));
+  const fresh = shops.filter((s) => !been.has(s.id));
+  const by = {
+    men: (s) => s.style === '麺', don: (s) => s.style === '丼', teishoku: (s) => s.style === '定食', cafe: (s) => s.cafe,
+    far: (s) => s.campusMin >= 15, cheap: (s) => s.picks[0]?.price != null && s.picks[0].price <= 500,
+  }[id];
+  if (id === 'again') return shops.filter((s) => been.has(s.id));
+  return by ? fresh.filter(by) : fresh;
+}
+
+/** そのステッカーをもらった記録（お店の名前と日）。記録を古い順に足していき、はじめて目標に届いたところ */
+export function stickerOrigin(id, { visits, shops, posts, meta }) {
+  const s = STICKERS.find((x) => x.id === id);
+  const map = new Map(shops.map((x) => [x.id, x]));
+  const old = (list) => [...list].sort((a, b) => a.at - b.at);
+  if (id === 'post') { const p = old(posts)[0]; return p ? { at: p.at, name: p.name } : null; }
+  if (!s || id === 'vote') return null;
+  const list = old(visits);
+  for (let i = 1; i <= list.length; i += 1) {
+    const part = list.slice(0, i);
+    if (s.count({ visits: part, shops: map, posts, meta, unique: new Set(part.map((v) => v.shopId)).size }) >= s.goal) return { at: list[i - 1].at, name: map.get(list[i - 1].shopId)?.name || list[i - 1].shopName || '' };
+  }
+  return null;
+}
+
 /** 今の記録から、ステッカーごとの進み具合 */
 export function stickerState({ visits, shops, saved, posts, meta }) {
   const map = new Map(shops.map((s) => [s.id, s]));

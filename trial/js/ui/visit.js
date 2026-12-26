@@ -35,6 +35,7 @@ export function visitTemplate({ shop, draft }) {
     </fieldset>
     <label class="field"><span class="field__label">${esc(V.note)}</span>
       <textarea class="field__input field__input--area" data-input="visit-note" placeholder="${esc(V.notePlaceholder)}" maxlength="200">${esc(draft.note)}</textarea></label>
+    <p class="field__note">${esc(V.ratingNote)}</p>
     <div class="actionbar actionbar--1">
       <button type="button" class="btn btn--primary" data-action="visit-submit">${esc(V.submit)}</button>
     </div>
