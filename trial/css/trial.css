@@ -1,6 +1,7 @@
 /* trial.css — 試用版だけの見た目 */
 @media not all and (min-width: 900px) { :root.now-colors { --c-tomato: #ff4a2e; --c-sun: #ffc83d; --c-mint: #38d9a0; --c-pink: #ff8fc4; } }
 .trialmark { position: fixed; left: 50%; top: 0; z-index: 80; padding: 0 9px; border-radius: 0 0 8px 8px; background: #171717; color: #fff; font-size: 10px; font-weight: 700; line-height: 1.6; transform: translateX(-50%); pointer-events: none; }
+@media (min-width: 900px) { .trialmark { left: 104px; } [data-trial] { display: none; } }
 .trialset { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 var(--gutter); font-weight: 700; }
 .trialset button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--c-fill); font-size: 14px; font-weight: 700; }
 .trialset button[aria-pressed="true"] { background: var(--c-ink); color: #fff; }

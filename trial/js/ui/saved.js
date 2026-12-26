@@ -25,11 +25,11 @@ function visitRow({ visit, shop }) {
 }
 
 const SORTS = ['added', 'distance', 'price'];
-/** スマホ：並べ替え・営業中のみ・抽選・地図・友達と決める */
+/** 並べ替え・営業中のみ・抽選・地図・友達と決める */
 function tools({ sort, openOnly, count }) {
-  return `<div class="savedtools sp">
+  return `<div class="savedtools">
     <div class="lists">${SORTS.map((k) => `<button type="button" class="chip ${sort === k ? 'is-on' : ''}" aria-pressed="${sort === k}" data-action="saved-sort" data-value="${k}">${esc(S.order[k])}</button>`).join('')}<button type="button" class="chip ${openOnly ? 'is-on' : ''}" aria-pressed="${openOnly}" data-action="saved-open">${esc(S.openOnly)}</button></div>
-    <div class="savedtools__acts"><button type="button" class="btn btn--sm" data-action="saved-lottery" ${count > 1 ? '' : 'disabled'}>${icon('dice', 'icon--sm')}${esc(S.lottery)}</button><button type="button" class="btn btn--sm" data-action="saved-map">${icon('pin', 'icon--sm')}${esc(S.onMap)}</button><a class="btn btn--sm" href="#decide">${icon('friends', 'icon--sm')}${esc(STR.decide.entry)}</a></div>
+    <div class="savedtools__acts"><button type="button" class="btn btn--sm" data-action="saved-lottery" ${count > 1 ? '' : 'disabled'}>${icon('dice', 'icon--sm')}${esc(S.lottery)}</button><button type="button" class="btn btn--sm sp" data-action="saved-map">${icon('pin', 'icon--sm')}${esc(S.onMap)}</button><a class="btn btn--sm" href="#decide">${icon('friends', 'icon--sm')}${esc(STR.decide.entry)}</a></div>
   </div>`;
 }
 

@@ -22,6 +22,6 @@ export function askTemplate({ withs, foods, answers, visitShop, unread }) {
       <button type="button" class="iconbtn" data-action="dismiss-visit" aria-label="${esc(STR.common.close)}">${icon('close')}</button></div>` : ''}
     <div class="ask__foods">${foods.map((f) => `<button type="button" class="food tone--${toneOf(f.value)}" data-action="ask-food" data-value="${f.value}" aria-label="${esc(f.label)}">
       <span class="food__name">${esc(f.label)}</span>${dishSvg(f.value)}</button>`).join('')}</div>
-    <div class="ask__foot"><button type="button" class="ask__any" data-action="ask-food" data-value="">${icon('dice', 'sp')}${esc(A.any)}</button><a class="ask__any ask__time sp" href="#time">${icon('clock')}${esc(STR.time.entry)}</a></div>
+    <div class="ask__foot"><button type="button" class="ask__any" data-action="ask-food" data-value="">${icon('dice')}${esc(A.any)}</button><a class="ask__any ask__time" href="#time">${icon('clock')}${esc(STR.time.entry)}</a></div>
   </div>`;
 }

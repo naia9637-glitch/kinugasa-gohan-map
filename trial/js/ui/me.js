@@ -38,7 +38,7 @@ export function meTemplate({ type, stats, balance, budgetText, changed, month, w
     ${warning ? `<p class="warn">${esc(warning)}</p>` : ''}
     <div class="stats">${stat('went', stats.visitedShops, M.unitShop, M.visitedShops)}${stat('want', stats.saved, M.unitShop, M.savedShops)}${stat('went', stats.thisMonth, M.unitTimes, M.thisMonth)}</div>
     ${type ? `<div class="balances">${bar(M.gaLeft, M.gaRight, balance.ga, 'ga')}${bar(M.btLeft, M.btRight, balance.bt, 'bt')}</div>` : ''}
-    ${progress ? `<div class="sp">${progressBlock(progress)}</div>` : ''}
+    ${progress ? `<div class="me__side">${progressBlock(progress)}</div>` : ''}
     <ul class="setrows">${rows.map(row).join('')}<li class="pc">${reset.slice(4, -5)}</li></ul>
     ${myPosts(posts)}
     <h2 class="me__docs">${esc(STR.news.docs)}</h2>

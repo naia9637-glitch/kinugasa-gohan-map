@@ -70,3 +70,49 @@
 
 /* スマホだけに出す部品 */
 .sp { display: none !important; }
+
+/* 空き時間・友達と決める：左で選ぶと、右の地図に当てはまるお店だけが出る */
+.ask__foot { grid-template-columns: 1fr 1fr; }
+.ask__any { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.ask__time { border-left: 1px solid rgb(255 255 255 / 0.22); }
+.decide__row, .time .chip, .time__big, .stepper__btn, .savedtools .chip { transition: background-color 140ms, box-shadow 140ms; }
+.decide__row:not(.is-on):hover { box-shadow: inset 0 0 0 1px var(--c-ink-sub); }
+.app__page:has(.vote__hand) { max-width: none !important; }
+.vote__hand h1 { font-size: 52px; }
+.app[data-route="vote"] .page { align-content: center; }
+.vote__result .pick__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); }
+.vote__result h1 { font-size: 38px; }
+.vote__seal { width: 260px; }
+
+/* わたし：左に記録、右に制覇率とステッカー */
+.app[data-route="me"] .app__page { max-width: 1080px; }
+.me { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(20, min-content) 1fr; column-gap: var(--sp-6); }
+.me > * { grid-column: 1; }
+.me > .me__side { grid-column: 2; grid-row: 1 / span 21; }
+.me__side .progress__rate b { font-size: 56px; }
+.me__side .progress__rate { padding: var(--sp-2) 0 var(--sp-3); }
+.me__side .progress__rate i { height: 14px; border-radius: 7px; }
+.me__side .progress__book { margin: 0; border-radius: 28px; transition: background-color 140ms; }
+.me__side .progress__book:hover { background: var(--c-line); }
+.me__side .progress__seals { flex-wrap: wrap; padding: 30px 18px; border-radius: 0; }
+.me__side .progress__seals .stk { width: 34%; margin: -3px -1%; }
+.me__side .progress__top, .me__side .setrows, .me__side .me__docs { padding-inline: 0; }
+
+/* ステッカー帳：左に貼ったもの、右にこれから集まるもの */
+.app[data-route="stickers"] .app__page { max-width: 1180px; }
+.stickers { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--sp-8); align-items: start; padding: var(--sp-5) var(--sp-5) var(--sp-8); }
+.stickers > .news__head { grid-column: 1 / -1; }
+.stickers > .board { grid-column: 1; grid-row: 2 / span 2; align-content: center; min-height: min(640px, calc(100dvh - 150px)); margin: 0; padding: 34px 22px; border-radius: 32px; }
+.stickers > .board:last-child { grid-column: 1 / -1; }
+.stickers > h2 { grid-column: 2; margin: 0; }
+.stickers > .todo { grid-column: 2; }
+.board li { max-width: 230px; }
+.board:not(:has(li:nth-child(7))) li { width: 42%; max-width: 270px; } /* 6枚までは大きく貼る */
+.board:not(:has(li:nth-child(2))) li { width: 58%; max-width: 360px; }
+.board button:hover { scale: 1.06; }
+.board .board__text { font-size: var(--fs-lg); }
+@media (max-width: 1180px) {
+  .me { column-gap: var(--sp-4); }
+  .me__type h1 { font-size: 28px; }
+  .me__type .dish { width: 176px; }
+}

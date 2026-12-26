@@ -106,3 +106,4 @@
 .dialog__sticker .stk { width: min(78%, 300px); rotate: -4deg; }
 /* 切符は端に文字があるので、隣より上に貼る */
 .board li:has([data-id="far"]) { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .board .is-fresh, .vote__seal, .is-enter .vote__seal { animation: none; } }

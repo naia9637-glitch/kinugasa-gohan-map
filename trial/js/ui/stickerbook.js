@@ -8,10 +8,12 @@ const K = STR.stickers;
 /** わたしの画面に出す部分 props: { list, rate: { n, total, rate }, top（よく食べる種類）, recent: [{ shop, visit }] } */
 export function progressBlock({ list, rate, top, recent }) {
   const have = list.filter((s) => s.have);
-  const show = (have.length ? [...have].reverse() : list).slice(0, 4);
+  // スマホは4枚まで。PCは広いので、まだのものも足して6枚
+  const show = [...[...have].reverse(), ...list.filter((s) => !s.have)].slice(0, 6);
+  const onlyWide = (s, i) => i >= 4 || (have.length > 0 && !s.have);
   return `<section class="progress">
     <div class="progress__rate"><p>${esc(K.rate)}</p><b>${rate.rate}<small>%</small></b><span>${esc(K.rateOf(rate.n, rate.total))}</span><i role="img" aria-label="${esc(K.rateOf(rate.n, rate.total))}"><u style="--w:${rate.rate}%"></u></i></div>
-    <a class="progress__book" href="#stickers"><span class="progress__seals">${show.map((s) => stickerArt(s.id, { off: !s.have })).join('')}</span><span class="progress__link">${esc(K.title)} ${have.length} / ${list.length}${icon('chevron-right', 'icon--sm')}</span></a>
+    <a class="progress__book" href="#stickers"><span class="progress__seals">${show.map((s, i) => stickerArt(s.id, { off: !s.have, cls: onlyWide(s, i) ? 'pc' : '' })).join('')}</span><span class="progress__link">${esc(K.title)} ${have.length} / ${list.length}${icon('chevron-right', 'icon--sm')}</span></a>
     ${top ? `<p class="progress__top">${esc(K.top)}<b>${esc(top)}</b></p>` : ''}
     ${recent.length ? `<h2 class="me__docs">${esc(K.recent)}</h2><ul class="setrows">${recent.map(({ shop, visit }) => `<li><a class="setrow" href="#shop=${encodeURIComponent(shop.id)}"><span>${esc(shop.name)}</span><small>${esc(STR.saved.visitDate(new Date(visit.at)))}</small>${icon('chevron-right', 'icon--sm')}</a></li>`).join('')}</ul>` : ''}
   </section>`;

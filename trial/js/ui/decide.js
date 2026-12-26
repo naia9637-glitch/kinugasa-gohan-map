@@ -6,6 +6,8 @@ import { stickerArt } from './stickerart.js';
 import { STR } from '../strings.js';
 
 const D = STR.decide;
+/** スマホは「渡す」、PCは「交代する」 */
+const both = (phone, wide) => `<span class="sp">${esc(phone)}</span><span class="pc">${esc(wide)}</span>`;
 const head = (title) => `<header class="news__head"><button type="button" class="round" data-action="back" aria-label="${esc(STR.common.back)}">${icon('chevron-left')}</button><h1 class="page__title">${esc(title)}</h1></header>`;
 const info = ({ shop, info: i }) => `${shopThumb(shop)}<span class="row__text"><span class="row__name">${esc(shop.name)}</span><span class="row__item">${esc(shop.picks[0]?.item || shop.genre || '')}</span><span class="meta">${priceHtml(shop)}<span>${esc(STR.common.walk(shop.walkMin))}</span></span>${statusHtml(i)}</span>`;
 
@@ -38,10 +40,10 @@ export function sharedTemplate({ items, saved }) {
 export function voteTemplate({ vote, items, routeUrl }) {
   if (vote.step === 'people') {
     return `<div class="page decide">${head(D.peopleTitle)}<div class="time__free"><button type="button" class="time__big" data-action="vote-people" data-dir="-1" aria-label="${esc(D.fewer)}">−</button><p aria-live="polite"><b>${vote.people}</b>${esc(D.person)}</p><button type="button" class="time__big" data-action="vote-people" data-dir="1" aria-label="${esc(D.moreP)}">＋</button></div>
-      <p class="field__note">${esc(D.peopleNote)}</p><button type="button" class="btn btn--primary btn--block" data-action="vote-begin">${esc(D.begin)}</button></div>`;
+      <p class="field__note">${both(D.peopleNote, D.peopleNoteWide)}</p><button type="button" class="btn btn--primary btn--block" data-action="vote-begin">${esc(D.begin)}</button></div>`;
   }
   if (vote.step === 'hand') {
-    return `<div class="vote__hand"><p>${esc(D.handed(vote.turn))}</p><h1>${esc(D.next(vote.turn + 1))}</h1><button type="button" class="btn" data-action="vote-ready">${esc(D.ready)}</button></div>`;
+    return `<div class="vote__hand"><p>${esc(D.handed(vote.turn))}</p><h1>${both(D.next(vote.turn + 1), D.nextWide(vote.turn + 1))}</h1><button type="button" class="btn" data-action="vote-ready">${both(D.ready, D.readyWide)}</button></div>`;
   }
   if (vote.step === 'result') {
     const win = items.find((x) => x.shop.id === vote.winner);

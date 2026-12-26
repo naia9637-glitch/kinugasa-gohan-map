@@ -99,9 +99,9 @@ const SCREENS = {
   terms: { view: 'page', render: renderDoc },
   request: { view: 'page', render: renderRequest },
   mypost: { view: 'page', render: renderMyPost },
-  time: { view: 'page', render: renderTime },
-  decide: { view: 'page', render: renderDecide },
-  share: { view: 'page', render: renderShared },
+  time: { view: 'page', split: true, render: renderTime },
+  decide: { view: 'page', split: true, render: renderDecide },
+  share: { view: 'page', split: true, render: renderShared },
   vote: { view: 'page', bare: true, render: renderVote },
   stickers: { view: 'page', render: renderStickers },
 };
@@ -472,7 +472,7 @@ function announceStickers() {
   const state = S.getState();
   const seen = state.meta.stickersTold || [];
   const got = stickersNow(state).filter((s) => s.have && !seen.includes(s.id));
-  if (!got.length || isWide()) return;
+  if (!got.length) return;
   S.setMeta({ stickersTold: [...seen, ...got.map((s) => s.id)] }, { silent: true });
   showToast(STR.stickers.toast(got[got.length - 1].name), { check: true, action: { action: 'open-stickers', label: STR.stickers.see } });
 }
@@ -487,10 +487,9 @@ function progressOf(state) {
   return { list: stickersNow(state), rate: conquest(state.visits, state.shops), top: STR.month.styleValue[top] || top, recent };
 }
 
-/** 保存の一覧（スマホは、並べ替えと営業中のしぼりこみ） */
+/** 保存の一覧（並べ替えと、営業中のしぼりこみ） */
 function savedShops(state, ids) {
   let shops = ids.map((id) => shopById(state, id)).filter(Boolean);
-  if (isWide()) return shops;
   const sort = state.meta.savedSort || 'added';
   shops = sort === 'added' ? shops.reverse() : sortShops(shops, sort);
   return state.meta.savedOpen ? shops.filter((s) => openState(s, new Date()) === 'open') : shops;
@@ -505,7 +504,7 @@ function renderSaved(state) {
   const visits = [...state.visits].sort((a, b) => b.at - a.at).map((visit) => ({ visit, shop: shopById(state, visit.shopId) }));
   let emptyHtml = '';
   if (tab === 'want' && !shops.length) {
-    emptyHtml = ids.length && state.meta.savedOpen && !isWide() ? emptyTemplate({ title: Sv.openNone, text: Sv.openNoneText })
+    emptyHtml = ids.length && state.meta.savedOpen ? emptyTemplate({ title: Sv.openNone, text: Sv.openNoneText })
       : list
       ? emptyTemplate({ title: Sv.listEmptyTitle, text: Sv.listEmptyText })
       : emptyTemplate({ dish: 'don', title: Sv.wantEmptyTitle, text: Sv.wantEmptyText, actions: [{ href: '#today', label: Sv.findNearby, primary: true }] });
@@ -778,7 +777,11 @@ function placeMap(state, wide) {
 
   let ids;
   if (MAP_ROUTES.has(route)) ids = visibleShops(state).map((s) => s.id);
-  else if (route === 'saved') ids = state.saved;
+  else if (route === 'saved') ids = savedShops(state, state.saved).map((s) => s.id);
+  else if (route === 'time') ids = timeShops(state.shops, timeSet(state)).map((s) => s.id);
+  else if (route === 'decide') ids = pickedIds(state);
+  else if (route === 'share') ids = sharedIds(state);
+  else if (route === 'pick' && deckLabel) ids = state.deck; // 空き時間・抽選から来たときは、その候補だけ
   else ids = state.shops.map((s) => s.id);
   MapApi.showOnly(ids);
 
