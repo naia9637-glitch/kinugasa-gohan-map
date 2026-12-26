@@ -53,7 +53,9 @@ import { timeTemplate } from './ui/time.js';
 import { decideTemplate, sharedTemplate, voteTemplate } from './ui/decide.js';
 import { stickerBookTemplate } from './ui/stickerbook.js';
 import { stickerArt, loadStickerFonts } from './ui/stickerart.js';
-import { TIME_DEFAULT, TIME_LIMITS, timeCost, timeShops } from './timeplan.js';
+import { QUESTIONS_TODAY, MATCH_SIZE, matchShops } from './match.js';
+import { matchQuestionTemplate, matchResultTemplate } from './ui/match.js';
+import { TIME_LIMITS, cleanTime, timeCost, timeShops } from './timeplan.js';
 import { STICKERS, stickerState, conquest } from './stickers.js';
 import { showToast, hideToast, hideStaleToast } from './ui/toast.js';
 import { drawMonthCard, drawTypeCard, drawPostCard, saveCanvas, shareCanvas } from './ui/share-image.js';
@@ -99,6 +101,7 @@ const SCREENS = {
   terms: { view: 'page', render: renderDoc },
   request: { view: 'page', render: renderRequest },
   mypost: { view: 'page', render: renderMyPost },
+  match: { view: 'page', split: true, render: renderMatch },
   time: { view: 'page', split: true, render: renderTime },
   decide: { view: 'page', split: true, render: renderDecide },
   share: { view: 'page', split: true, render: renderShared },
@@ -178,6 +181,7 @@ function enterRoute(route) {
   // 結果の画面ではボタンを隠さないように、出るときに知らせる
   if (from?.name === 'vote' && vote?.step === 'result') setTimeout(announceStickers, 700);
   if (from?.name === 'vote' && !['vote', 'shop'].includes(route.name)) vote = null;
+  if (route.name === 'match' && !['match', 'shop', 'visit', 'vote'].includes(from?.name)) { match = { step: 0, answers: {}, page: 0 }; delete scrollMemory.match; }
   if (route.name === 'saved' && from?.name !== 'decide') decidePicked = null;
   if (route.name === 'news') S.openNews(route.id);
   if (route.name === 'filter' && !st.filterDraft) S.openFilterDraft();
@@ -419,8 +423,41 @@ function openDeck(ids, { label = '', plan = null } = {}) {
   delete scrollMemory.pick;
 }
 
+// ---------- 4問で、今日の3軒 ----------
+let match = { step: 0, answers: {}, page: 0 };
+let matchCache = { key: '', list: [] };
+/** 答えに合う順の全部。画面を描き直しても順番が変わらないように、答えと時刻（時）が同じ間は使い回す */
+function matchAll(state) {
+  const now = new Date();
+  const key = JSON.stringify([match.answers, dayKey(now), now.getHours(), state.shops.length, !!state.here, state.visits.length]);
+  if (matchCache.key !== key) matchCache = { key, list: matchShops(state.shops, match.answers, { now, day: dayKey(now), lastRating: lastRatings(state.visits) }) };
+  return matchCache.list;
+}
+const matchDone = () => match.step >= QUESTIONS_TODAY.length;
+const matchNow = (state) => (matchDone() ? matchAll(state).slice(match.page * MATCH_SIZE, (match.page + 1) * MATCH_SIZE) : []);
+function renderMatch(state) {
+  if (!matchDone()) {
+    const question = QUESTIONS_TODAY[match.step];
+    return matchQuestionTemplate({ step: match.step, total: QUESTIONS_TODAY.length, question, answer: match.answers[question.id] });
+  }
+  if (!state.shops.length) return booted ? `<div class="page">${emptyTemplate({ title: STR.map.noDataTitle, text: STR.map.noDataText })}</div>` : '<p class="boot"></p>';
+  const picked = matchNow(state);
+  const rows = rowItems(state, picked.map((x) => x.shop));
+  return matchResultTemplate({
+    items: picked.map((x, i) => ({ ...x, ...rows[i] })),
+    answers: match.answers,
+    labels: QUESTIONS_TODAY.map((q) => q.options.find((o) => o.value === match.answers[q.id])?.label || ''),
+    more: (match.page + 1) * MATCH_SIZE < Math.min(MATCH_SIZE * 4, state.shops.length),
+  });
+}
+function showMatch() {
+  render(S.getState());
+  els.page.scrollTop = 0;
+  requestAnimationFrame(() => document.getElementById('match-q')?.focus({ preventScroll: true }));
+}
+
 // ---------- 空き時間から探す ----------
-const timeSet = (state) => ({ ...TIME_DEFAULT, ...(state.meta.time || {}) });
+const timeSet = (state) => cleanTime(state.meta.time);
 /** 間に合うお店を、おすすめの順に */
 function timeRanking(state) {
   const now = new Date();
@@ -620,7 +657,7 @@ function render(state, changed) {
   if (MAP_ROUTES.has(route.name)) els.mapview.dataset.maproute = '1';
   else delete els.mapview.dataset.maproute;
 
-  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms', 'request', 'mypost', 'time', 'decide', 'share', 'vote', 'stickers'].includes(route.name) ? lastTabName : route.name;
+  const current = ['shop', 'visit', 'news', 'rules', 'privacy', 'terms', 'request', 'mypost', 'match', 'time', 'decide', 'share', 'vote', 'stickers'].includes(route.name) ? lastTabName : route.name;
   setHtml(els.tabbar, tabbarTemplate({ tabs: TABS, current, label: STR.tabs.navLabel, brand: STR.siteName }));
 
   // ページ（スマホで地図の画面のときは描かない。PC では左の一覧として描く）
@@ -778,6 +815,7 @@ function placeMap(state, wide) {
   let ids;
   if (MAP_ROUTES.has(route)) ids = visibleShops(state).map((s) => s.id);
   else if (route === 'saved') ids = savedShops(state, state.saved).map((s) => s.id);
+  else if (route === 'match' && matchDone()) ids = matchNow(state).map((x) => x.shop.id);
   else if (route === 'time') ids = timeShops(state.shops, timeSet(state)).map((s) => s.id);
   else if (route === 'decide') ids = pickedIds(state);
   else if (route === 'share') ids = sharedIds(state);
@@ -1194,6 +1232,18 @@ const handlers = {
     openDeck(timeRanking(st).map((s) => s.id), { label: STR.time.label(t.free, t.budget), plan: t });
     location.hash = '#pick';
   },
+  // 4問で、今日の3軒
+  'match-answer': ({ value }) => {
+    const { step } = match;
+    match = { ...match, answers: { ...match.answers, [QUESTIONS_TODAY[step].id]: value } };
+    render(S.getState());
+    // 選んだ印が見えてから、次へ
+    setTimeout(() => { if (match.step === step && S.getState().route.name === 'match') { match = { ...match, step: step + 1, page: 0 }; showMatch(); } }, 160);
+  },
+  'match-back': () => { match = { ...match, step: Math.max(0, match.step - 1) }; showMatch(); },
+  'match-again': () => { match = { step: 0, answers: {}, page: 0 }; showMatch(); },
+  'match-more': () => { match = { ...match, page: match.page + 1 }; showMatch(); },
+  'match-vote': () => startVote(matchNow(S.getState()).map((x) => x.shop.id)),
   'saved-sort': ({ value }) => S.setMeta({ savedSort: value }),
   'saved-open': () => S.setMeta({ savedOpen: !S.getState().meta.savedOpen }),
   'saved-lottery': () => {

@@ -107,3 +107,38 @@
 /* 切符は端に文字があるので、隣より上に貼る */
 .board li:has([data-id="far"]) { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .board .is-fresh, .vote__seal, .is-enter .vote__seal { animation: none; } }
+
+/* 4問で、今日の3軒 */
+.ask__match { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 var(--gutter); background: var(--c-sky); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.ask__match:active { background: color-mix(in srgb, var(--c-sky) 82%, #000); }
+.quiz--today { height: 100%; min-height: 430px; }
+.quiz--today h1 { padding-top: 0; }
+/* 絵は、上の線と質問のあいだの余った高さに合わせる（文字と重ならない） */
+.quiz--today .quiz__dish { position: relative; top: auto; right: auto; flex: 1 1 0; width: 100%; min-height: 0; max-height: 440px; margin: var(--sp-3) 0; translate: 20% 0; overflow: visible; }
+.quiz__opts--four { grid-template-columns: 1fr 1fr; }
+.quiz__opts--four button { padding: 0 var(--sp-3); text-align: center; }
+.match .page__title { min-width: 0; font-size: clamp(18px, 5.6vw, 21px); line-height: 1.35; white-space: normal; word-break: auto-phrase; outline: none; }
+.match__answers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.match__answers span { padding: 4px 12px; border-radius: 99px; background: var(--c-fill); font-size: var(--fs-sm); font-weight: 700; }
+.match__answers .link { min-height: var(--tap); margin-left: auto; padding: 0 var(--sp-1); font-size: var(--fs-sm); }
+.match__list { display: grid; gap: var(--sp-3); }
+.match__card { position: relative; overflow: hidden; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--c-line); }
+.match__link { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 64px var(--sp-2) var(--sp-3); }
+.match__card--first .match__link { display: block; padding: 0; }
+.match__card--first .match__text { padding: var(--sp-3) 72px var(--sp-1) var(--sp-3); }
+.match__art { height: 168px; }
+.match__art .dish { top: 62%; width: 270px; }
+.match__text { display: grid; flex: 1; min-width: 0; line-height: 1.5; }
+.match__name { font-size: 17px; font-weight: 800; line-height: 1.35; word-break: auto-phrase; }
+.match__card--first .match__name { font-size: 22px; }
+.match__food { font-size: 14px; }
+.match__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; }
+.match__save { position: absolute; right: var(--sp-2); top: var(--sp-3); }
+.match__card--first .match__save { top: 180px; }
+.match__why { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--sp-1) var(--sp-3) var(--sp-3); }
+.match__why li { display: flex; align-items: center; gap: 3px; padding: 3px 10px 3px 7px; border-radius: 99px; background: var(--c-fill); font-size: 13px; font-weight: 700; }
+.match__why .is-but { padding: 3px 10px; background: none; box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-ink-sub); font-weight: 400; }
+.match__foot { display: grid; gap: var(--sp-2); }
+@media (max-width: 349px) {
+  .quiz--today h1 { font-size: 27px; }
+}

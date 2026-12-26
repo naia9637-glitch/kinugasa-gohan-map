@@ -4,6 +4,15 @@ import { openInfo } from './data.js';
 export const TIME_DEFAULT = { free: 45, wait: 5, eat: 15, spare: 5, budget: 0 };
 export const TIME_LIMITS = { free: [15, 180, 5], wait: [0, 60, 5], eat: [5, 90, 5], spare: [0, 30, 5] };
 
+/** 端末に残っている値を、使える数字だけにする（壊れた値や、数字でないものは初めの値に戻す） */
+export function cleanTime(saved) {
+  const v = saved && typeof saved === 'object' ? saved : {};
+  const out = { ...TIME_DEFAULT };
+  Object.entries(TIME_LIMITS).forEach(([k, [min, max]]) => { if (Number.isFinite(v[k])) out[k] = Math.min(max, Math.max(min, v[k])); });
+  if ([0, 500, 800, 1000].includes(v.budget)) out.budget = v.budget;
+  return out;
+}
+
 /** 往復の徒歩＋待ち時間＋食事＋余裕 */
 export function timeCost(shop, t) {
   const total = shop.walkMin * 2 + t.wait + t.eat + t.spare;
