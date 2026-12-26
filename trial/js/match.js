@@ -13,6 +13,7 @@ export const QUESTIONS_TODAY = [
   make('budget', ['800', '1000', '1500', 'any']),
 ];
 export const MATCH_SIZE = 3;
+const FAR_MIN = 15; // 歩いてこの分数を超えるお店は、後ろに回す
 
 const SWEET = /ケーキ|スイーツ|ドーナツ|パフェ|シフォン|ショコラ|プディング|シュー|あんぱん|ザマンド/;
 const isCafe = (s) => s.style === 'カフェ';
@@ -62,6 +63,7 @@ export function judge(shop, a, { now, day = '', lastRating = {} } = {}) {
   if (state === 'open') score += 6;
   if (state === 'closed') score -= 18;
   score += Math.max(0, 4 - shop.walkMin / 5) + dayLuck(shop.id, day);
+  if (shop.walkMin > FAR_MIN) { score -= 9; but.push('far'); }
   if (lastRating[shop.id] === 'again') score += 2;
   if (lastRating[shop.id] === 'no') score -= 30;
   return { shop, score, why, but };
